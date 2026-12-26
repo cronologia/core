@@ -58,14 +58,18 @@ The strongest argument for the decision is that the Church makes it explicitly.
 
 The Dicastery for the Doctrine of the Faith's **Norms for Proceeding in the
 Discernment of Alleged Supernatural Phenomena** (17 May 2024) establishes six
-possible conclusions and states in art. 23 that "as a rule, neither the
+possible conclusions and states in no. 23 (Part I) that "as a rule, neither the
 Diocesan Bishop, nor the Episcopal Conferences, nor the Dicastery will declare
 that these phenomena are of supernatural origin", the Pope excepted. The
-ordinary favourable outcome is *Nihil obstat*, defined in art. 17 as
+ordinary favourable outcome is *Nihil obstat*, defined in no. 17 (Part I) as
 acknowledging "many signs of the action of the Holy Spirit" **without**
 "expressing any certainty about the supernatural authenticity of the phenomenon
 itself". The document's own presentation observes that most shrines "have never
 had an official declaration of the supernatural nature of the events".
+
+Both are numbered paragraphs of Part I, not articles: Articles 17 and 23, in Part
+II, cover the evaluation of an investigation and how a determination is made
+known (core#146).
 
 Cite it as `ddf-norms-2024`. It is in all seven repos, with a shared
 disambiguation item whose English text is byte-identical across them, so the
