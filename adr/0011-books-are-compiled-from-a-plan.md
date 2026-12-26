@@ -43,7 +43,8 @@ is separate from `node build.js`. A site without `data/book.json` does not chang
 9. **The PDF is not committed.** It is compiled output of about half a megabyte
    that changes with every edit and with the browser's version, so a drift check
    on it could never be stable. It goes to `book/out/`, which ignores itself.
-10. **The browser is found at run time** (`CHROMIUM_PATH`, Playwright, `PATH`).
+10. **The browser is found at run time** (`CHROMIUM_PATH`, Playwright, `PATH`),
+    its headless shell first: the full Chrome 153 starts and never prints.
     Checking a plan and writing the HTML need none, so `node --test` stays free
     of dependencies and checks every site's plan as a draft.
 

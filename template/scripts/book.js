@@ -14,7 +14,7 @@
  * and a site without a plan is left alone. Shapes: AGENTS.md, "The book".
  *
  * No dependencies. Only the PDF needs a Chromium, found when the script runs:
- * $CHROMIUM_PATH, then an installed Playwright's browser, then $PATH.
+ * $CHROMIUM_PATH, then an installed Playwright's, then $PATH.
  */
 const fs = require('fs');
 const os = require('os');
@@ -462,14 +462,32 @@ function siteCss(srcDir) {
 
 // ---- printing ---------------------------------------------------------------
 
+/** The headless shell that Playwright installs beside its full browser. Made for
+ *  this work; some full builds (Chrome 153) start and then never print. */
+function headlessShell(full) {
+  const m = /^(.*)([\\/])chromium-(\d+)\2/.exec(full);
+  if (!m) return null;
+  const root = path.join(m[1], `chromium_headless_shell-${m[3]}`);
+  if (!fs.existsSync(root)) return null;
+  for (const dir of fs.readdirSync(root)) {
+    for (const name of ['chrome-headless-shell', 'chrome-headless-shell.exe', 'headless_shell', 'headless_shell.exe']) {
+      const p = path.join(root, dir, name);
+      if (fs.existsSync(p)) return p;
+    }
+  }
+  return null;
+}
+
 function findChromium(env = process.env) {
   if (env.CHROMIUM_PATH) return env.CHROMIUM_PATH;
   try {
     const p = require('playwright').chromium.executablePath();
+    const shell = headlessShell(p);
+    if (shell) return shell;
     if (fs.existsSync(p)) return p;
   } catch { /* not installed here */ }
   for (const dir of (env.PATH || '').split(path.delimiter).filter(Boolean)) {
-    for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'chrome']) {
+    for (const name of ['chrome-headless-shell', 'chromium', 'chromium-browser', 'google-chrome', 'chrome']) {
       const p = path.join(dir, name);
       if (fs.existsSync(p)) return p;
     }
@@ -503,9 +521,6 @@ function readPdf(buf) {
   return { at, scale, count: page.size, fonts: [...new Set([...s.matchAll(/\/BaseFont\s*\/(?:[A-Z]{6}\+)?([^\s/<>[\]]+)/g)].map((m) => m[1]))] };
 }
 
-// Nothing here needs the desktop's keyring or the network, and waiting for either can hang.
-const QUIET = ['--password-store=basic', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions'];
-
 /**
  * Print, read where every anchor fell, print again with those numbers, until
  * they stop changing. Chromium cannot number a cross-reference itself, and it
@@ -519,7 +534,7 @@ function print(book, htmlFile, pdfFile, chromium) {
       fs.writeFileSync(htmlFile, book.render(pages, blanks));
       fs.rmSync(pdfFile, { force: true });
       const run = () => spawnSync(chromium, ['--headless', '--disable-gpu', ...unsandboxed,
-        `--user-data-dir=${path.join(tmp, `profile${unsandboxed.length}`)}`, ...QUIET, '--no-pdf-header-footer', '--generate-pdf-document-outline', `--print-to-pdf=${pdfFile}`, pathToFileURL(htmlFile).href], { encoding: 'utf8', timeout: 60000 });
+        `--user-data-dir=${path.join(tmp, `profile${unsandboxed.length}`)}`, '--no-pdf-header-footer', '--generate-pdf-document-outline', `--print-to-pdf=${pdfFile}`, pathToFileURL(htmlFile).href], { encoding: 'utf8', timeout: 60000 });
       let r = run();
       // Root, and Ubuntu's CI runners, cannot have Chromium's sandbox. The page is
       // our own text and runs no script, so it prints without one there. The failed
@@ -528,7 +543,7 @@ function print(book, htmlFile, pdfFile, chromium) {
         unsandboxed = ['--no-sandbox'];
         r = run();
       }
-      if (!fs.existsSync(pdfFile)) throw new Error(`Chromium wrote no PDF (${chromium}): ${[r.error && r.error.message, (r.stderr || '').trim().slice(0, 500)].filter(Boolean).join('\n')}`);
+      if (!fs.existsSync(pdfFile)) throw new Error(`Chromium wrote no PDF (${chromium}): ${[r.error && (r.error.code === 'ETIMEDOUT' ? 'it hung for a minute; set CHROMIUM_PATH to a chrome-headless-shell' : r.error.message), (r.stderr || '').trim().slice(0, 500)].filter(Boolean).join('\n')}`);
       const pdf = readPdf(fs.readFileSync(pdfFile));
       const lost = book.anchors.filter((a) => !pdf.at[a]);
       if (lost.length) throw new Error(`the PDF does not say where these are: ${lost.slice(0, 5).join(', ')}`);

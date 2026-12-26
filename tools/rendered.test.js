@@ -276,8 +276,10 @@ function bookSite(tweak = () => {}) {
   fs.writeFileSync(path.join(dir, 'data', 'book.json'), JSON.stringify(plan));
   fs.mkdirSync(path.join(dir, 'book', 'en'), { recursive: true });
   for (const [f, paras] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'book', 'en', `${f}.md`), paras.join('\n\n'));
-  const { chromium } = require('playwright');
-  const r = spawnSync(process.execPath, ['scripts/book.js', 'en'], { cwd: dir, encoding: 'utf8', env: { CHROMIUM_PATH: chromium.executablePath(), ...process.env } });
+  // The site is in a temporary folder, so say where CI installed Playwright; the
+  // script then finds the browser as it would for anyone.
+  const NODE_PATH = [path.join(__dirname, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter);
+  const r = spawnSync(process.execPath, ['scripts/book.js', 'en'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_PATH } });
   return { ...r, plan, pdf: path.join(dir, 'book', 'out', 'book-en.pdf') };
 }
 
