@@ -37,6 +37,8 @@ test('the validator keeps highlights few and short', () => {
   fs.copyFileSync(path.join(ROOT, 'build.js'), path.join(dir, 'build.js'));
   fs.cpSync(path.join(ROOT, 'src'), path.join(dir, 'src'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'data', 'glossary-terms.json'), path.join(dir, 'data', 'glossary-terms.json'));
+  const places = path.join(ROOT, 'data', 'places.json');
+  if (fs.existsSync(places)) fs.copyFileSync(places, path.join(dir, 'data', 'places.json'));
   fs.writeFileSync(path.join(dir, 'data', 'chronology.json'), JSON.stringify(d));
   let out = '';
   try { execFileSync(process.execPath, ['scripts/validate-data.js'], { cwd: dir, stdio: 'pipe' }); } catch (e) { out = `${e.stdout}${e.stderr}`; }
@@ -50,4 +52,13 @@ test('on paper, references print their addresses and headings never end a page',
   const block = css.slice(css.indexOf('Print (core#3)'));
   assert.match(block, /ol\.references a\.archive-link::after \{\s*content: " <" attr\(href\) ">"/);
   assert.match(block, /h2, h3 \{ break-after: avoid/);
+});
+
+test('on paper, a closed disclosure prints its content (core#145)', () => {
+  // display alone does not: Chromium hides it on the ::details-content slot.
+  // core's tools/rendered.test.js prints a page and reads the PDF; this guards
+  // the rule in each site's own copy of the stylesheet.
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
+  const block = css.slice(css.indexOf('Print (core#3)'));
+  assert.match(block, /details::details-content \{ content-visibility: visible !important; block-size: auto !important; \}/);
 });

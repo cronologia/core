@@ -15,10 +15,10 @@ compiles it into static HTML served by GitHub Pages.
 
 ```
 data/chronology.json     SOURCE OF TRUTH — facts, events, figures, organizations, references (hand-edited, English)
-data/i18n/{es,pt}.json   MACHINE-GENERATED translation caches (written by scripts/translate.js; committed) — do NOT hand-edit
+data/i18n/{es,pt}.json   Translation caches, keyed by the exact English string (authored and committed; scripts/translate.js --stats lists what is missing)
 data/archives.json       MACHINE-GENERATED Wayback snapshot cache (written by scripts/archive-refs.js; committed)
 data/glossary-terms.json VENDORED, PINNED list of cronologia/glossary term ids (written by scripts/sync-glossary-terms.js; committed) — validates [[term-id]] cross-links offline
-data/places.json         VENDORED, PINNED copy of the cronologia/core gazetteer (written by scripts/sync-places.js; committed) — coordinates for the optional placesMap renderer; only needed when placesMap is declared
+data/places.json         VENDORED, PINNED copy of the cronologia/core gazetteer (written by scripts/sync-places.js; committed) — coordinates for the optional placesMap and catalogue renderers
 src/styles.css           Stylesheet (copied into the build)
 src/river.js             Time-river filters, find box and reading window (copied into the build ONLY when meta.layout is "river"; the page is complete without it)
 src/latam.svg            VENDORED Latin America base map (Natural Earth, public domain) — used by the `map` tier renderer; regenerate with scripts/gen-latam-svg.js (dev-only, needs npm)
@@ -31,7 +31,7 @@ scripts/sync-places.js   Refresh data/places.json from cronologia/core (out-of-b
 scripts/translate.js     Fills data/i18n/*.json from a translation backend (env-configured; no-op offline)
 build.js                 Compiler: data/chronology.json (+ i18n + archives) -> docs/{en,es,pt}/ + sitemap + robots
 test/                    node:test suites (helpers + data invariants + per-locale drift check)
-.github/workflows/deploy.yml  CI: validate, test, build, drift check, Pages deploy (main + manual dispatch)
+.github/workflows/deploy.yml  CI: validate, build, test, drift check, Pages deploy (main + manual dispatch)
 .github/workflows/wayback.yml CI: weekly archive-refs run; commits data/archives.json + rebuilt docs/
 .github/workflows/link-health.yml CI: weekly check-links run; opens/updates a single "link health" issue with the failures (never edits data)
 docs/                    COMPILED OUTPUT, served by GitHub Pages (committed)
@@ -43,8 +43,9 @@ docs/                    COMPILED OUTPUT, served by GitHub Pages (committed)
 ## Multi-language (i18n) & SEO
 
 The site ships in **English (default, authoritative), Spanish and Portuguese**.
-`es`/`pt` are **machine-translated** from the committed caches in `data/i18n/`
-and carry a visible "machine-translated" disclaimer. The language is a path
+`es`/`pt` come from the committed caches in `data/i18n/` and carry a visible note
+that says how each was made (machine, written by the assistant, or reviewed by a
+person), read from the cache's own `_meta`. The language is a path
 segment **after** the project (`/<repo>/{en|pt|es}/…`) because GitHub Pages
 serves each repo under `https://<org>.github.io/<repo>/`; `/<repo>/` redirects
 to the visitor's locale. See `adrs/0001-multilingual.md` and `cronologia/core#9`.
@@ -162,6 +163,24 @@ byte-identical to a build without the feature. Shapes are shown in
   events happened. fsp's year-slider membership map is a declared follow-up
   (core#3), not covered by this key yet.
 
+- **`chronologySpine`** — events per decade as a bar chart
+  (`renderChronologySpine`), each bar with its count and a hatch for unverified
+  dates. `{}` is enough; `heading`, `navLabel`, `note` and `collapseAfter` (how
+  many empty decades become a labelled break, default 2) are optional.
+- **`placesMap`** — event places as pins on a world map (`renderPlacesMap`).
+  `{}` is enough. Places come from `events[].place`, resolved against
+  `data/places.json`; the validator warns about a string it cannot resolve, and
+  the caption counts the events left out. Add places in core, then run
+  `node scripts/sync-places.js`.
+- **`catalogue`** — objects, where each is kept, and its image
+  (`renderCatalogue`): a numbered map and one card per `items[]` entry. `id`,
+  `name`, `site` and `sources` are required; `site` must be in the gazetteer
+  (here an unknown place is an error). `where`, `object`, `visibility`,
+  `attested`, `dating` and `church` are optional prose. An `image` is a
+  publication, so it needs `file` (in `src/img/`), a free `license`, `credit`,
+  `sourceUrl` and `alt`, plus `licenseUrl` for CC BY licences; without one, the
+  card says that no free image was located.
+
 - **`meta.threads`** — the per-repo lane taxonomy (core#23) and, once declared,
   the **swimlanes** figure (`renderSwimlanes`): one row per lane, one column per
   decade, each cell that lane's event count, rendered as a real `<table>`
@@ -188,11 +207,33 @@ byte-identical to a build without the feature. Shapes are shown in
   swimlanes table still renders where declared: it carries the lanes' note and
   bases.
 
+Two optional fields on an event, both shown by the river layout:
+
+- **`events[].highlight`** — a short label (28 characters at most) for a key
+  event. The ribbon prints it above the lanes. At most six per site, or the
+  overview stops being one.
+- **`events[].dateClaims`** — for a date the sources dispute: two or more
+  `{ year, to?, by, sources }`, each saying who dates it so and citing them.
+  Drawn as a small scale over the attributed list, in date order, with none
+  marked as preferred. The event's own `year` must lie inside the claimed range.
+  Whole years only. Use `dateNote` for prose about a date, and this when there
+  are rival answers.
+
 Print baseline: `src/styles.css` ships an `@media print` block (nav/chips
 hidden, figures `break-inside: avoid`, the subway SVG scaled to page width) —
 extend it when adding a new visualization.
+Print is a reading of its own, not the screen on paper (core#145): a closed
+`<details>` prints its content, a storylines table wider than the page prints as
+stacked blocks, the ribbon prints with each lane named on its row, and an
+instruction ("Select a decade…") goes in a `.screen-only` span so that it is not
+printed. Use that class for any site-specific "read more" or "hover" text.
 
-## Thread lanes (optional, off by default — schema only; renderer pending, core#23)
+A page this site generates in addition (a figure, a dossier, a prayer) uses
+`<header class="site-header">`. The extra class `chronology-header` belongs to
+the chronology page alone: it hides `.lead` on phones, where the About section
+covers it (core#159). On any other page the lead may be the only text.
+
+## Thread lanes (optional, off by default)
 
 Events may carry `threads: string[]` naming which parallel storyline(s) an
 event belongs to (always an array — cross-cutting events belong to more than
@@ -217,9 +258,9 @@ one). The vocabulary is **per-repo and editorial**: it must be declared in
 missing `basis` → error; **absent field → valid** (no flag day), and a dataset
 without the key builds byte-identically. Choosing the lanes is an editorial
 decision governed by the sourcing-rules skill ("Thread taxonomies are a
-reading") — decide and record it per repo before tagging events. The swimlane
-renderer is a follow-up (core#23 → #22); until it ships the field is inert in
-the build.
+reading") — decide and record it per repo before tagging events. Declaring the
+taxonomy draws the storylines table, and the river's lanes where that layout is
+on (both above).
 
 ## Glossary cross-links (optional, off by default)
 
@@ -283,8 +324,9 @@ AND has no snapshot** is marked `priorityArchive` — top of the queue for
 
 1. **Edit data, not output.** Change `data/chronology.json`, run
    `node build.js`, commit the regenerated `docs/` in the same change.
-2. **Keep the build green.** `node scripts/validate-data.js`, `node --test`
-   and `node build.js` must all pass; CI fails if `docs/` drifts.
+2. **Keep the build green.** `node scripts/validate-data.js`, `node build.js`
+   and `node --test` must all pass, in that order (some tests read the built
+   `docs/`); CI fails if `docs/` drifts.
 3. **Cite every fact; flag every uncertainty; attribute every contested
    characterization.** The validator enforces non-empty `sources[]`.
 4. **A merged PR is finished** — branch fresh from `main` for new work.

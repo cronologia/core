@@ -101,7 +101,7 @@ skills/     Claude skills encoding the working method (canonical copies;
             mine-video         video -> transcript -> ticket -> verified data
             dossier-research   the person-dossier checklist
             net-access         the ladder for blocked/geoblocked sources
-            data-edit          query -> edit -> validate/test/build -> commit
+            data-edit          query -> edit -> validate/build/test -> commit
             ingest-report      research reports -> dataset entries
             adopt-template     pulling shared machinery into a project
             preserve-sources   snapshots, link health, what goes in the vault

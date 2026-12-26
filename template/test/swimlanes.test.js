@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const {
-  layoutSwimlanes, renderSwimlanes, layoutChronologySpine, decadeColumns,
+  layoutSwimlanes, renderSwimlanes, layoutChronologySpine, decadeColumns, SW_PRINT_COLS,
   renderPage, localizeData, UI,
 } = require('../build.js');
 
@@ -173,4 +173,34 @@ test('decadeColumns collapses only runs at or above the threshold', () => {
   assert.strictEqual(c[1].count, 2);
   assert.strictEqual(c[1].from, 1910);
   assert.strictEqual(c[1].to, 1929);
+});
+
+/* Paper (core#145): a wide table is cut off, so it prints as stacked blocks. */
+
+test('a table that fits the page has no print blocks', () => {
+  const evs = Array.from({ length: SW_PRINT_COLS }, (_, i) => ev(1900 + i * 10, ['alpha']));
+  assert.doesNotMatch(renderSwimlanes(THREADS, evs, new Map(), UI.en), /sw-print|sw-wide/);
+});
+
+test('a wider table repeats every column once, in blocks that fit', () => {
+  const evs = Array.from({ length: SW_PRINT_COLS * 2 + 1 }, (_, i) => ev(1800 + i * 10, ['alpha']));
+  const html = renderSwimlanes(THREADS, evs, new Map(), UI.en);
+  const blocks = html.slice(html.indexOf('class="sw-print"')).match(/<table[\s\S]*?<\/table>/g);
+  assert.strictEqual(blocks.length, 3);
+  const heads = blocks.map((b) => [...b.matchAll(/<th>(\d+s)<\/th>/g)].map((m) => m[1]));
+  assert.ok(heads.every((h) => h.length <= SW_PRINT_COLS));
+  assert.deepStrictEqual(heads.flat(), evs.map((e) => `${e.year}s`));
+  assert.ok(blocks.every((b) => b.includes('Beta lane (attributed, not adopted)')), 'lane names repeat');
+  assert.strictEqual((html.match(/class="sw-total">\d/g) || []).length, 4, 'totals: once per lane on screen, once in the last block');
+});
+
+test('an instruction is a separate, screen-only string in every locale', () => {
+  for (const [lang, t] of Object.entries(UI)) {
+    for (const k of ['spine', 'map', 'sw']) {
+      assert.ok(t[`${k}Hint`], `${lang}.${k}Hint`);
+      assert.doesNotMatch(t[`${k}Intro`], /Select|Seleccione|Selecione/, `${lang}.${k}Intro still tells a printed page's reader to select`);
+    }
+    const html = renderSwimlanes(THREADS, [ev(1970, ['alpha'])], new Map(), t);
+    assert.ok(html.includes(`<span class="screen-only">${t.swHint}</span>`));
+  }
 });

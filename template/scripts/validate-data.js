@@ -343,6 +343,20 @@ if (d.numbersChart !== undefined) {
   }
 }
 
+// ---- approvalLadder (how far a case went; core ADR-0007) -------------------
+// The build refuses a bad ladder; checking here names the fault before it.
+if (d.approvalLadder !== undefined) {
+  const { ladderRungs } = require('../build.js');
+  try { ladderRungs(d.approvalLadder); } catch (e) { err(e.message); }
+}
+
+// ---- chronologySpine (events per decade) ------------------------------------
+if (d.chronologySpine !== undefined) {
+  for (const k of ['heading', 'navLabel', 'note']) {
+    if (d.chronologySpine[k] !== undefined && !isStr(d.chronologySpine[k])) err(`chronologySpine.${k} must be a string`);
+  }
+}
+
 // ---- placesMap (gazetteer-driven map) --------------------------------------
 // Design principles (core#24): a place string resolves to a LIST of gazetteer
 // ids (compound " / " strings are one event in several places); an unresolved

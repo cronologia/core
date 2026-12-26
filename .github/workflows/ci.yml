@@ -6,7 +6,7 @@ name: CI
 # by a manual local run; this makes that check automatic.
 #
 # Gates every push/PR with the same three commands the adopting repos run
-# (validate + test + build, against the shipped example dataset) plus the
+# (validate + build + test, against the shipped example dataset) plus the
 # agent-tooling test suite. Network-free by design: the build never fetches,
 # and the tools tests are hermetic (they stub the sibling-repo scans).
 
@@ -35,16 +35,36 @@ jobs:
           cp data/chronology.example.json data/chronology.json
           node scripts/validate-data.js
 
-      - name: Template — test suite
-        working-directory: template
-        run: node --test
-
       - name: Template — build
         working-directory: template
         run: node build.js
+
+      - name: Template — test suite
+        working-directory: template
+        run: node --test
 
       # Discovery rather than a named file: test_tools.py was the only suite
       # here until corpus-index arrived with its own, and naming them one by
       # one is how the second suite silently stops being run.
       - name: Tools — test suites
         run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+  # What the zero-dependency suite cannot see (core#145): the page as a browser
+  # renders and prints it. Its own job, so the gate above stays hermetic.
+  rendered:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright, Chromium and pdftotext
+        run: |
+          npm install --no-save --no-package-lock --prefix tools playwright@1.63.0
+          tools/node_modules/.bin/playwright install --with-deps chromium
+          sudo apt-get install -y poppler-utils
+
+      - name: Rendered pages and PDFs
+        run: node --test tools/rendered.test.js

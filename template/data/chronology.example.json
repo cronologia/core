@@ -7,6 +7,25 @@
     "siteUrl": "https://cronologia.github.io/PROJECT/",
     "lastUpdated": "2026-01-01",
     "dataQualityNote": "Work-in-progress dataset compiled from public sources (see references). Contested claims are attributed to their authors; dates not yet verified against a primary source are flagged with a ? mark. Corrections against primary sources are welcome.",
+    "layout": "river",
+    "threads": {
+      "note": "<visible editorial statement: these lanes are a reading of the chronology, not a neutral fact>",
+      "lanes": [
+        {
+          "id": "origins",
+          "label": "<first storyline>",
+          "basis": "<what grounds this lane — the actor's own periodization, a scholarly framework; cite it>",
+          "sources": [
+            "example-ref"
+          ]
+        },
+        {
+          "id": "reception",
+          "label": "<second storyline (attributed, not adopted)>",
+          "basis": "<a lane label prints verbatim, so it may carry a hedge>"
+        }
+      ]
+    },
     "vizChips": [
       {
         "href": "#chronology",
@@ -25,6 +44,40 @@
         "label": "📊 Numbers"
       }
     ]
+  },
+  "approvalLadder": {
+    "navLabel": "Church judgment",
+    "note": "<what was judged, by whom, and what was never ruled on>",
+    "stages": [
+      {
+        "label": "<diocesan inquiry — name the object if it is not the apparition>",
+        "when": "1971",
+        "who": "<the authority that acted>",
+        "status": "inconclusive",
+        "outcome": "<what the act says, quoted or closely paraphrased>",
+        "sources": [
+          "example-ref"
+        ]
+      },
+      {
+        "label": "<Rome — the feast and the shrine (not the apparition)>",
+        "when": "1975",
+        "status": "adjacent",
+        "outcome": "<an act of cult: it honours the devotion and does not rule on the event>",
+        "sources": [
+          "example-ref"
+        ]
+      },
+      {
+        "label": "<Rome — the apparition>",
+        "status": "not-found",
+        "noDocument": "<what was searched, and that no ruling was found>"
+      }
+    ]
+  },
+  "chronologySpine": {
+    "navLabel": "Over time",
+    "collapseAfter": 2
   },
   "facts": [
     {
@@ -47,9 +100,13 @@
       "year": 1970,
       "date": "1970-01-01",
       "dateVerified": true,
-      "place": "<city, country>",
+      "place": "Rome, Italy",
       "title": "<event>",
       "text": "<one neutral sentence>",
+      "highlight": "<key event>",
+      "threads": [
+        "origins"
+      ],
       "sources": [
         "example-ref"
       ]
@@ -58,9 +115,31 @@
       "year": 1980,
       "date": "1980",
       "dateVerified": false,
-      "place": "<city>",
+      "place": "Paris, France",
       "title": "<event with uncertain date>",
       "text": "<sources disagree — say how. Prose fields may cross-link the shared glossary with an inline marker, e.g. a [[latae-sententiae|latae sententiae]] penalty or plain [[schism]].>",
+      "dateNote": "<prose about the dating: which sources disagree, and what the date still rests on>",
+      "dateClaims": [
+        {
+          "year": 1979,
+          "by": "<who dates it to 1979, and from what evidence>",
+          "sources": [
+            "example-ref"
+          ]
+        },
+        {
+          "year": 1980,
+          "to": 1981,
+          "by": "<who gives a range — `to` closes it>",
+          "sources": [
+            "example-survey"
+          ]
+        }
+      ],
+      "threads": [
+        "origins",
+        "reception"
+      ],
       "sources": [
         "example-ref"
       ]
@@ -258,6 +337,29 @@
         "name": "<country>",
         "tier": "presence",
         "note": "<why — cited>",
+        "sources": [
+          "example-ref"
+        ]
+      }
+    ]
+  },
+  "placesMap": {
+    "navLabel": "Map of events"
+  },
+  "catalogue": {
+    "navLabel": "Catalogue",
+    "intro": "<which objects are listed, and by what rule>",
+    "items": [
+      {
+        "id": "example-object",
+        "name": "<object>",
+        "site": "Paris, France",
+        "where": "<the building where it is kept>",
+        "object": "<what it is, neutrally>",
+        "visibility": "<when it can be seen>",
+        "attested": "<the first document that mentions it>",
+        "dating": "<any scientific dating, attributed>",
+        "church": "<acts of Church authorities about it>",
         "sources": [
           "example-ref"
         ]

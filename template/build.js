@@ -104,7 +104,8 @@ const UI = {
     chronologyIntro: 'Key events in chronological order. A <span class="flag">?</span> flag marks\n      dates not yet verified against a primary source.',
     thYear: 'Year', thDate: 'Date', thPlace: 'Place', thEvent: 'Event',
     spineHeading: 'Events over time', spineNav: 'Over time',
-    spineIntro: 'How the record is distributed across time. Bar height is the number of recorded events in that decade; the hatched part of a bar is events whose date is not yet verified against a primary source. Select a decade to jump to it in the chronology below.',
+    spineIntro: 'How the record is distributed across time. Bar height is the number of recorded events in that decade; the hatched part of a bar is events whose date is not yet verified against a primary source.',
+    spineHint: 'Select a decade to jump to it in the chronology below.',
     spineBreakLabel: (n, from_, to) => `${n} decades with no recorded events (${from_}–${to})`,
     // Suffix for years before the common era: a negative `year` is that many
     // years BCE (-4 is 4 BCE; there is no year 0). See yearLabel().
@@ -131,7 +132,8 @@ const UI = {
     spineColLabel: (dec, n, u) => `${dec}: ${n} event${n === 1 ? '' : 's'}${u ? `, ${u} with an unverified date` : ''}`,
     spineCaption: (n, span, u) => `${n} events, ${span}${u ? ` · ${u} with a date not yet verified against a primary source` : ''}. Gaps are shown as explicit breaks, never compressed away.`,
     mapHeading: 'Events on the map', mapNav: 'Map',
-    mapIntro: 'Every recorded event that names a place, placed at that place. Marker area grows with the number of events there; an event naming more than one place appears at each. Select a marker to jump to its first decade in the chronology.',
+    mapIntro: 'Every recorded event that names a place, placed at that place. Marker area grows with the number of events there; an event naming more than one place appears at each.',
+    mapHint: 'Select a marker to jump to its first decade in the chronology.',
     mapLegendSize: 'marker area = number of recorded events',
     mapLegendApprox: 'hollow marker = country-level location (approximate centre, not a specific site)',
     mapApproxBadge: 'country-level, approximate',
@@ -147,7 +149,8 @@ const UI = {
     mapPlay: '▶ Play', mapPause: '⏸ Pause',
     mapShowing: (y, shown, total) => `Showing places first recorded up to ${y}: ${shown} of ${total}.`,
     swHeading: 'Parallel storylines', swNav: 'Storylines',
-    swIntro: 'The chronology read as parallel storylines: one row per lane, one column per decade, each cell the number of that lane’s events in that decade. An event that belongs to several storylines is counted in each, so the rows sum to more than the number of events. Select a number to jump to that decade in the chronology.',
+    swIntro: 'The chronology read as parallel storylines: one row per lane, one column per decade, each cell the number of that lane’s events in that decade. An event that belongs to several storylines is counted in each, so the rows sum to more than the number of events.',
+    swHint: 'Select a number to jump to that decade in the chronology.',
     swLaneHeader: 'Storyline', swTotalHeader: 'Events',
     swBasesHeading: 'What each lane is grounded in',
     swCellLabel: (lane, dec, n, u) => `${lane}, ${dec}: ${n} event${n === 1 ? '' : 's'}${u ? `, ${u} with a date not yet verified against a primary source` : ''}`,
@@ -211,7 +214,8 @@ const UI = {
     chronologyIntro: 'Acontecimientos clave en orden cronológico. Una marca <span class="flag">?</span> indica\n      fechas aún no verificadas con una fuente primaria.',
     thYear: 'Año', thDate: 'Fecha', thPlace: 'Lugar', thEvent: 'Acontecimiento',
     spineHeading: 'Acontecimientos a lo largo del tiempo', spineNav: 'En el tiempo',
-    spineIntro: 'Cómo se distribuye el registro en el tiempo. La altura de cada barra es el número de acontecimientos registrados en esa década; la parte rayada corresponde a acontecimientos cuya fecha aún no se ha verificado con una fuente primaria. Seleccione una década para ir a ella en la cronología.',
+    spineIntro: 'Cómo se distribuye el registro en el tiempo. La altura de cada barra es el número de acontecimientos registrados en esa década; la parte rayada corresponde a acontecimientos cuya fecha aún no se ha verificado con una fuente primaria.',
+    spineHint: 'Seleccione una década para ir a ella en la cronología.',
     spineBreakLabel: (n, from_, to) => `${n} décadas sin acontecimientos registrados (${from_}–${to})`,
     // Suffix for years before the common era: a negative `year` is that many
     // years BCE (-4 is 4 BCE; there is no year 0). See yearLabel().
@@ -236,7 +240,8 @@ const UI = {
     spineColLabel: (dec, n, u) => `${dec}: ${n} acontecimiento${n === 1 ? '' : 's'}${u ? `, ${u} con fecha no verificada` : ''}`,
     spineCaption: (n, span, u) => `${n} acontecimientos, ${span}${u ? ` · ${u} con fecha aún no verificada con una fuente primaria` : ''}. Los vacíos se muestran como cortes explícitos, nunca comprimidos.`,
     mapHeading: 'Acontecimientos en el mapa', mapNav: 'Mapa',
-    mapIntro: 'Cada acontecimiento registrado que nombra un lugar, situado en ese lugar. El área del marcador crece con el número de acontecimientos allí; un acontecimiento que nombra más de un lugar aparece en cada uno. Seleccione un marcador para ir a su primera década en la cronología.',
+    mapIntro: 'Cada acontecimiento registrado que nombra un lugar, situado en ese lugar. El área del marcador crece con el número de acontecimientos allí; un acontecimiento que nombra más de un lugar aparece en cada uno.',
+    mapHint: 'Seleccione un marcador para ir a su primera década en la cronología.',
     mapLegendSize: 'área del marcador = número de acontecimientos registrados',
     mapLegendApprox: 'marcador hueco = ubicación a nivel de país (centro aproximado, no un sitio concreto)',
     mapApproxBadge: 'nivel de país, aproximado',
@@ -252,7 +257,8 @@ const UI = {
     mapPlay: '▶ Reproducir', mapPause: '⏸ Pausa',
     mapShowing: (y, shown, total) => `Mostrando lugares registrados por primera vez hasta ${y}: ${shown} de ${total}.`,
     swHeading: 'Relatos paralelos', swNav: 'Relatos',
-    swIntro: 'La cronología leída como relatos paralelos: una fila por franja, una columna por década, y en cada celda el número de acontecimientos de esa franja en esa década. Un acontecimiento que pertenece a varios relatos se cuenta en cada uno, de modo que las filas suman más que el total de acontecimientos. Seleccione un número para ir a esa década en la cronología.',
+    swIntro: 'La cronología leída como relatos paralelos: una fila por franja, una columna por década, y en cada celda el número de acontecimientos de esa franja en esa década. Un acontecimiento que pertenece a varios relatos se cuenta en cada uno, de modo que las filas suman más que el total de acontecimientos.',
+    swHint: 'Seleccione un número para ir a esa década en la cronología.',
     swLaneHeader: 'Relato', swTotalHeader: 'Acontecimientos',
     swBasesHeading: 'En qué se funda cada franja',
     swCellLabel: (lane, dec, n, u) => `${lane}, ${dec}: ${n} acontecimiento${n === 1 ? '' : 's'}${u ? `, ${u} con fecha aún no verificada con una fuente primaria` : ''}`,
@@ -304,7 +310,8 @@ const UI = {
     chronologyIntro: 'Principais acontecimentos em ordem cronológica. Uma marca <span class="flag">?</span> indica\n      datas ainda não verificadas com uma fonte primária.',
     thYear: 'Ano', thDate: 'Data', thPlace: 'Local', thEvent: 'Acontecimento',
     spineHeading: 'Acontecimentos ao longo do tempo', spineNav: 'No tempo',
-    spineIntro: 'Como o registo se distribui no tempo. A altura de cada barra é o número de acontecimentos registados nessa década; a parte tracejada corresponde a acontecimentos cuja data ainda não foi verificada com uma fonte primária. Selecione uma década para saltar para ela na cronologia.',
+    spineIntro: 'Como o registo se distribui no tempo. A altura de cada barra é o número de acontecimentos registados nessa década; a parte tracejada corresponde a acontecimentos cuja data ainda não foi verificada com uma fonte primária.',
+    spineHint: 'Selecione uma década para saltar para ela na cronologia.',
     spineBreakLabel: (n, from_, to) => `${n} décadas sem acontecimentos registados (${from_}–${to})`,
     // Suffix for years before the common era: a negative `year` is that many
     // years BCE (-4 is 4 BCE; there is no year 0). See yearLabel().
@@ -329,7 +336,8 @@ const UI = {
     spineColLabel: (dec, n, u) => `${dec}: ${n} acontecimento${n === 1 ? '' : 's'}${u ? `, ${u} com data não verificada` : ''}`,
     spineCaption: (n, span, u) => `${n} acontecimentos, ${span}${u ? ` · ${u} com data ainda não verificada com uma fonte primária` : ''}. As lacunas são mostradas como cortes explícitos, nunca comprimidas.`,
     mapHeading: 'Acontecimentos no mapa', mapNav: 'Mapa',
-    mapIntro: 'Cada acontecimento registado que nomeia um lugar, situado nesse lugar. A área do marcador cresce com o número de acontecimentos ali; um acontecimento que nomeia mais de um lugar aparece em cada um. Selecione um marcador para ir à sua primeira década na cronologia.',
+    mapIntro: 'Cada acontecimento registado que nomeia um lugar, situado nesse lugar. A área do marcador cresce com o número de acontecimentos ali; um acontecimento que nomeia mais de um lugar aparece em cada um.',
+    mapHint: 'Selecione um marcador para ir à sua primeira década na cronologia.',
     mapLegendSize: 'área do marcador = número de acontecimentos registados',
     mapLegendApprox: 'marcador vazado = localização ao nível do país (centro aproximado, não um local específico)',
     mapApproxBadge: 'nível de país, aproximado',
@@ -345,7 +353,8 @@ const UI = {
     mapPlay: '▶ Reproduzir', mapPause: '⏸ Pausar',
     mapShowing: (y, shown, total) => `A mostrar lugares registados pela primeira vez até ${y}: ${shown} de ${total}.`,
     swHeading: 'Narrativas paralelas', swNav: 'Narrativas',
-    swIntro: 'A cronologia lida como narrativas paralelas: uma linha por faixa, uma coluna por década, e em cada célula o número de acontecimentos dessa faixa nessa década. Um acontecimento que pertence a várias narrativas é contado em cada uma, pelo que as linhas somam mais do que o total de acontecimentos. Selecione um número para ir a essa década na cronologia.',
+    swIntro: 'A cronologia lida como narrativas paralelas: uma linha por faixa, uma coluna por década, e em cada célula o número de acontecimentos dessa faixa nessa década. Um acontecimento que pertence a várias narrativas é contado em cada uma, pelo que as linhas somam mais do que o total de acontecimentos.',
+    swHint: 'Selecione um número para ir a essa década na cronologia.',
     swLaneHeader: 'Narrativa', swTotalHeader: 'Acontecimentos',
     swBasesHeading: 'Em que se fundamenta cada faixa',
     swCellLabel: (lane, dec, n, u) => `${lane}, ${dec}: ${n} acontecimento${n === 1 ? '' : 's'}${u ? `, ${u} com data ainda não verificada com uma fonte primária` : ''}`,
@@ -388,6 +397,17 @@ const UI = {
     },
   },
 };
+
+/**
+ * A figure's intro: the site's own `note`, or the default followed by its
+ * instruction ("Select a decade to jump to it"). The instruction is a separate
+ * string in a `.screen-only` span because paper has nothing to select
+ * (core#145); a site's own UI table without the string simply prints none.
+ */
+function figureIntro(custom, intro, hint) {
+  if (custom) return esc(custom);
+  return esc(intro) + (hint ? ` <span class="screen-only">${esc(hint)}</span>` : '');
+}
 
 /** Load a locale's committed translation cache ({ english: translated }). */
 function loadDict(lang) {
@@ -998,6 +1018,8 @@ ${branches}
  * carries an uncited claim on its own. Absent key = '' = byte-identical page.
  * ------------------------------------------------------------------------- */
 
+/** A diagram up to this wide prints readable text as it is (A4 text width). */
+const BT_PRINT_WIDTH = 760;
 const BT_GEOM = { padLeft: 20, padRight: 80, padTop: 36, padBottom: 42, laneHeight: 46, pxPerYear: 13, curve: 14 };
 
 /**
@@ -1053,8 +1075,21 @@ function renderBranchTimeline(bt, refNumById) {
   const axisTop = BT_GEOM.padTop - 18;
   const axisBottom = height - BT_GEOM.padBottom + 16;
 
+  // Paper scales the whole diagram to the page, and its text with it: a
+  // 1,336-unit diagram printed 4pt labels on A4 (core#145). One wider than a
+  // page declares a print size that comes out near 7.5pt there, and a label
+  // that would then pass the right edge is shifted back inside it.
+  const printFs = width > BT_PRINT_WIDTH ? Math.min(30, Math.round(width * 0.0175)) : 0;
+  const shift = (x, text) => {
+    const over = Math.round(x + text.length * printFs * 0.62 - width);
+    return printFs && over > 0 ? ` style="--bt-dx:-${Math.min(over, x)}px"` : '';
+  };
+
+  // At print size the closing year may need the room of the decade before it.
+  const lastX = ticks[ticks.length - 1].x;
+  const tight = (t) => (printFs && t.x < lastX && lastX - t.x < printFs * 2.8 ? ' bt-tight' : '');
   const tickMarks = ticks
-    .map((t) => `          <g class="bt-tick"><line x1="${t.x}" y1="${axisTop}" x2="${t.x}" y2="${axisBottom}"></line><text x="${t.x}" y="${height - 10}">${esc(t.year)}</text></g>`)
+    .map((t) => `          <g class="bt-tick${tight(t)}"><line x1="${t.x}" y1="${axisTop}" x2="${t.x}" y2="${axisBottom}"></line><text x="${t.x}" y="${height - 10}">${esc(t.year)}</text></g>`)
     .join('\n');
 
   const trunkMark = `          <g class="bt-line bt-trunk"><line x1="${trunk.x1}" y1="${trunk.y}" x2="${trunk.x2}" y2="${trunk.y}"></line><circle cx="${trunk.x1}" cy="${trunk.y}" r="5"></circle><text class="bt-label" x="${trunk.x1}" y="${trunk.y - 10}">${esc(trunk.label)} · ${esc(trunk.start)}</text></g>`;
@@ -1065,7 +1100,7 @@ function renderBranchTimeline(bt, refNumById) {
       const path = `M ${b.xFork} ${b.yFrom} C ${b.xFork} ${midY} ${b.xFork} ${b.y} ${b.xFork + BT_GEOM.curve} ${b.y} L ${b.xEnd} ${b.y}`;
       const endDot = b.terminal ? `<circle cx="${b.xEnd}" cy="${b.y}" r="5"></circle>` : '';
       const years = b.terminal ? `${b.year}–${b.end}` : b.year;
-      return `          <g class="bt-line bt-c${b.colorIndex}"><circle class="bt-fork" cx="${b.xFork}" cy="${b.yFrom}" r="4"></circle><path d="${path}"></path>${endDot}<text class="bt-label" x="${b.xFork + BT_GEOM.curve + 4}" y="${b.y - 10}">${esc(b.label)} · ${esc(years)}</text></g>`;
+      return `          <g class="bt-line bt-c${b.colorIndex}"><circle class="bt-fork" cx="${b.xFork}" cy="${b.yFrom}" r="4"></circle><path d="${path}"></path>${endDot}<text class="bt-label"${shift(b.xFork + BT_GEOM.curve + 4, `${b.label} · ${years}`)} x="${b.xFork + BT_GEOM.curve + 4}" y="${b.y - 10}">${esc(b.label)} · ${esc(years)}</text></g>`;
     })
     .join('\n');
 
@@ -1083,7 +1118,7 @@ function renderBranchTimeline(bt, refNumById) {
       ${bt.note ? `<p class="section-intro">${esc(bt.note)}</p>` : ''}
       <figure class="branch-timeline">
         <div class="viz-scroll">
-        <svg class="branch-timeline-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(heading)}">
+        <svg class="branch-timeline-svg"${printFs ? ` style="--bt-fs:${printFs}px"` : ''} viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(heading)}">
 ${tickMarks}
 ${trunkMark}
 ${branchMarks}
@@ -1590,10 +1625,10 @@ function renderChronologySpine(spine, events, ui) {
     .join('\n');
 
   const heading = spine.heading || t.spineHeading;
-  const intro = spine.note || t.spineIntro;
+  const intro = figureIntro(spine.note, t.spineIntro, t.spineHint);
   return `    <section id="chronology-spine" class="viz">
       <h2>${esc(heading)}</h2>
-      <p class="section-intro">${esc(intro)}</p>
+      <p class="section-intro">${intro}</p>
       <figure class="chrono-spine">
         <div class="viz-scroll">
         <ol class="cs-track-list">
@@ -1738,6 +1773,50 @@ function layoutSwimlanes(threads, events) {
   };
 }
 
+/** Most decade columns a printed storylines block carries: what fits beside the
+ *  lane names on a 6x9in page (core#145). A4 has room to spare. */
+const SW_PRINT_COLS = 10;
+
+/**
+ * The storylines table for paper (core#145). On screen a wide table scrolls;
+ * on paper it was cut off - cristo printed 19 of its 73 columns. A table wider
+ * than SW_PRINT_COLS is therefore repeated as stacked blocks of consecutive
+ * columns, each with the lane names, shown only in print, where they replace
+ * the wide one. Same cells and same marks; no links, since paper has none.
+ * '' when the table fits, so a narrow table's page is byte-identical.
+ */
+function renderSwimlanePrintBlocks(layout, t) {
+  const n = layout.columns.length;
+  if (n <= SW_PRINT_COLS) return '';
+  const nBlocks = Math.ceil(n / SW_PRINT_COLS);
+  const blocks = [];
+  for (let b = 0; b < nBlocks; b += 1) {
+    const from = Math.round((b * n) / nBlocks);
+    const to = Math.round(((b + 1) * n) / nBlocks);
+    const last = b === nBlocks - 1;
+    const head = layout.columns.slice(from, to).map((c) => (c.type === 'break'
+      ? `<th class="sw-break sw-break-named">⸺<br>${esc(yearLabel(c.from, t))}–${esc(yearLabel(c.to, t))}</th>`
+      : `<th>${esc(decadeLabel(c.decade, t))}</th>`)).join('');
+    const rows = layout.lanes.map((lane) => {
+      const cells = lane.cells.slice(from, to).map((c) => {
+        if (c.type === 'break') return '<td class="sw-break"></td>';
+        if (c.total === 0) return '<td class="sw-zero"></td>';
+        const step = layout.maxCell > 1 ? Math.ceil((c.total / layout.maxCell) * 4) : 4;
+        return `<td class="sw-cell sw-i${step}${c.unverified > 0 ? ' sw-has-unverified' : ''}"><a>${c.total}${c.unverified > 0 ? '<span class="sw-flag">?</span>' : ''}</a></td>`;
+      }).join('');
+      return `            <tr><th scope="row">${esc(lane.label)}</th>${cells}${last ? `<td class="sw-total">${lane.total}</td>` : ''}</tr>`;
+    }).join('\n');
+    blocks.push(`          <table class="sw-grid">
+            <tr><th>${esc(t.swLaneHeader)}</th>${head}${last ? `<th class="sw-total">${esc(t.swTotalHeader)}</th>` : ''}</tr>
+${rows}
+          </table>`);
+  }
+  return `        <div class="sw-print" aria-hidden="true">
+${blocks.join('\n')}
+        </div>
+`;
+}
+
 /** Render the swimlanes figure, or '' when the data declares no taxonomy. */
 function renderSwimlanes(threads, events, refNumById, ui) {
   const layout = layoutSwimlanes(threads, events);
@@ -1777,15 +1856,16 @@ ${cells ? `            ${cells}\n` : ''}            <td class="sw-total">${lane.
     .join('\n');
 
   const heading = threads.heading || t.swHeading;
-  const intro = threads.intro || t.swIntro;
+  const intro = figureIntro(threads.intro, t.swIntro, t.swHint);
+  const printBlocks = renderSwimlanePrintBlocks(layout, t);
   const captionParts = [t.swCaption(layout.taggedEvents, layout.lanes.length, spanLabel(layout, t), layout.laneAssignments)]
     .concat(layout.untagged ? [t.swUntaggedNote(layout.untagged)] : []);
 
   return `    <section id="threads" class="viz">
       <h2>${esc(heading)}</h2>
-      <p class="section-intro">${esc(intro)}</p>
+      <p class="section-intro">${intro}</p>
       <p class="notice notice-attribution">${esc(threads.note)}</p>
-      <figure class="swimlanes">
+      <figure class="swimlanes${printBlocks ? ' sw-wide' : ''}">
         <div class="viz-scroll">
         <table class="sw-grid">
           <thead>
@@ -1796,7 +1876,7 @@ ${rows}
           </tbody>
         </table>
         </div>
-        <figcaption>${captionParts.map(esc).join(' ')}</figcaption>
+${printBlocks}        <figcaption>${captionParts.map(esc).join(' ')}</figcaption>
       </figure>
       <details class="sw-bases" open>
         <summary>${esc(t.swBasesHeading)}</summary>
@@ -2047,10 +2127,10 @@ function renderPlacesMap(pm, events, places, world, ui) {
     : '';
 
   const heading = pm.heading || t.mapHeading;
-  const intro = pm.note || t.mapIntro;
+  const intro = figureIntro(pm.note, t.mapIntro, t.mapHint);
   return `    <section id="places-map" class="viz">
       <h2>${esc(heading)}</h2>
-      <p class="section-intro">${esc(intro)}</p>
+      <p class="section-intro">${intro}</p>
       <figure class="places-map">
 ${slider}        <div class="viz-scroll">
           <svg viewBox="${layout.viewBox}" role="img" aria-label="${esc(heading)}" preserveAspectRatio="xMidYMid meet">
@@ -2311,24 +2391,34 @@ function layoutRiver(events, threads) {
   return { lanes, declared, items, columns, width, gapsBefore, untagged: declared ? items.filter((it) => it.lanes.length === 0).length : 0 };
 }
 
-function renderRiverRibbon(layout, t) {
+function renderRiverRibbon(layout, t, named = false) {
+  // `named` is the print form (core#145): each lane's name stands above its own
+  // row, verbatim, because the chips that name the rows are hidden on paper,
+  // and all text is larger, because a page is narrower than a screen.
   // Key events (core#3): an event may carry `highlight: "<short label>"`; the
   // ribbon names those few above the lanes, so the overview doubles as the
   // top-of-page summary. No highlights, no label row: byte-identical output.
   const hl = layout.items.filter((it) => typeof it.ev.highlight === 'string' && it.ev.highlight);
-  const ROW = 11; const TOP = hl.length ? 15 : 2; const nL = layout.lanes.length;
-  const H = TOP + nL * ROW + 16;
-  const rows = layout.lanes.map((l, k) => `<rect class="rv-row" x="0" y="${TOP + k * ROW}" width="${layout.width}" height="${ROW - 2}"/>`).join('');
+  const FS = named ? 1.8 : 1; const NAME = named ? 24 : 0; const ROW = NAME + 11;
+  const TOP = (hl.length ? 15 : 2) * FS; const nL = layout.lanes.length;
+  const H = TOP + nL * ROW + 16 * FS;
+  const rowY = (k) => TOP + k * ROW + NAME;
+  const rows = layout.lanes.map((l, k) => `<rect class="rv-row" x="0" y="${rowY(k)}" width="${layout.width}" height="${ROW - NAME - 2}"/>`).join('');
+  // One bar across all rows; in the named form one per row, clear of the names
+  // (as the highlight ticks are): a halo would put every name in the PDF twice.
+  const breakSpans = named ? layout.lanes.map((l, k) => [rowY(k), ROW - NAME - 2]) : [[TOP, nL * ROW - 2]];
   const breaks = layout.columns.filter((c) => c.type === 'break')
-    .map((c) => `<rect class="rv-brk" x="${r1f(c.x + c.w / 2 - 2)}" y="${TOP}" width="4" height="${nL * ROW - 2}"><title>${esc(t.spineBreakLabel(c.count, yearLabel(c.from, t), yearLabel(c.to, t)))}</title></rect>`).join('');
-  const ticks = layout.items.flatMap((it) => it.lanes.map((k) => `<line class="rv-tick rv-l${k % 8}${it.ev.dateVerified === false ? ' rv-u' : ''}" data-i="${it.i}" x1="${it.x}" x2="${it.x}" y1="${TOP + k * ROW + 1.5}" y2="${TOP + k * ROW + ROW - 3.5}"/>`)).join('');
+    .flatMap((c) => breakSpans.map(([y, h]) => `<rect class="rv-brk" x="${r1f(c.x + c.w / 2 - 2)}" y="${y}" width="4" height="${h}"><title>${esc(t.spineBreakLabel(c.count, yearLabel(c.from, t), yearLabel(c.to, t)))}</title></rect>`)).join('');
+  const ticks = layout.items.flatMap((it) => it.lanes.map((k) => `<line class="rv-tick rv-l${k % 8}${it.ev.dateVerified === false ? ' rv-u' : ''}" data-i="${it.i}" x1="${it.x}" x2="${it.x}" y1="${rowY(k) + 1.5}" y2="${rowY(k) + ROW - NAME - 3.5}"/>`)).join('');
   let hlEnd = -Infinity;
   const hlMarks = hl.map((it) => {
-    const w = it.ev.highlight.length * 5.6;
+    const w = it.ev.highlight.length * 5.6 * FS;
     const x = Math.min(Math.max(it.x, w / 2), layout.width - w / 2);
-    const text = x - w / 2 < hlEnd + 6 ? '' : `<text class="rv-hl" x="${r1f(x)}" y="10" text-anchor="middle">${esc(it.ev.highlight)}</text>`;
+    const text = x - w / 2 < hlEnd + 6 ? '' : `<text class="rv-hl" x="${r1f(x)}" y="${10 * FS}" text-anchor="middle">${esc(it.ev.highlight)}</text>`;
     if (text) hlEnd = x + w / 2;
-    return `<line class="rv-hl-tick" data-i="${it.i}" x1="${it.x}" x2="${it.x}" y1="${text ? 12 : 2}" y2="${TOP + nL * ROW - 2}"/>${text}`;
+    const y1 = (text ? 12 : 2) * FS;
+    const spans = named ? [[y1, TOP - y1], ...breakSpans] : [[y1, TOP + nL * ROW - 2 - y1]];
+    return `${spans.map(([y, h]) => `<line class="rv-hl-tick" data-i="${it.i}" x1="${it.x}" x2="${it.x}" y1="${y}" y2="${y + h}"/>`).join('')}${text}`;
   }).join('');
   // Axis: the first and last year, and each side of every break.
   const marks = [];
@@ -2347,12 +2437,20 @@ function renderRiverRibbon(layout, t) {
     // One label per year: a segment holding a single year puts that year on
     // both its edges, and printing it twice ("2023 2023") reads as a bug.
     if (seen.has(m.label)) return false; seen.add(m.label);
-    const w = m.label.length * 6.2;
+    const w = m.label.length * 6.2 * FS;
     const x0 = m.anchor === 'end' ? m.x - w : m.x; const x1 = m.anchor === 'end' ? m.x : m.x + w;
     if (x0 < lastEnd + 8 && m !== marks[marks.length - 1]) return false;
     lastEnd = x1; return true;
-  }).map((m) => `<text class="rv-axis" x="${m.x}" y="${H - 3}" text-anchor="${m.anchor}">${esc(m.label)}</text>`).join('');
+  }).map((m) => `<text class="rv-axis" x="${m.x}" y="${H - 3 * FS}" text-anchor="${m.anchor}">${esc(m.label)}</text>`).join('');
   const label = t.rvRibbonLabel(layout.items.length, layout.declared ? nL : 0);
+  if (named) {
+    const names = layout.lanes.map((l, k) => `<text class="rv-name" x="0" y="${rowY(k) - 6}">${esc(l.label)}</text>`).join('');
+    return `        <svg class="rv-ribbon rv-ribbon-print" viewBox="-4 0 ${r1f(layout.width + 8)} ${r1f(H)}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+          ${rows}${breaks}
+          ${ticks}${hlMarks}
+          ${names}${axis}
+        </svg>`;
+  }
   return `        <svg class="rv-ribbon" viewBox="-4 0 ${r1f(layout.width + 8)} ${H}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${esc(label)}">
           ${rows}${breaks}
           ${ticks}${hlMarks}
@@ -2438,7 +2536,7 @@ function renderRiver(events, threads, refNumById, ui) {
   }).join('\n');
   return `${head(layout.declared)}      <div class="rv-bar">
 ${controls}
-${renderRiverRibbon(layout, t)}
+${renderRiverRibbon(layout, t)}${layout.declared ? `\n${renderRiverRibbon(layout, t, true)}` : ''}
       </div>
       <ol class="rv-list" style="--lanes:${nL}">
 ${rows}
@@ -2712,7 +2810,7 @@ ${ANALYTICS}
 ${seoHead(meta, base, route, lang)}
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header chronology-header">
     <div class="wrap">
       ${langSwitcher(route, lang, ui)}
       <h1>${esc(meta.title)}</h1>
@@ -2854,7 +2952,7 @@ module.exports = {
   layoutNumbersChart, renderNumbersChart,
   renderTierMap, stripGlossaryMarkers,
   layoutChronologySpine, renderChronologySpine, decadeBucket, decadeColumns, collapseAfterOf,
-  layoutSwimlanes, renderSwimlanes,
+  layoutSwimlanes, renderSwimlanes, SW_PRINT_COLS, figureIntro,
   PLACE_COMPOUND_SEP, placeIndex, resolvePlaceString, layoutPlacesMap, renderPlacesMap,
   layoutCatalogue, renderCatalogue, osmLink, CATALOGUE_LICENSES,
   layoutRiver, renderRiver, RIVER_LAYOUTS, renderDateClaims, renderRiverRibbon,

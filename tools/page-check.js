@@ -11,7 +11,8 @@
  *             page's scroll width and the element that sticks out furthest.
  *   contrast  in the light AND the dark colour scheme, every element with
  *             visible text must meet WCAG AA against its effective
- *             background (4.5:1; 3:1 for large text). Reports one example
+ *             background (4.5:1; 3:1 for large text). On a gradient, against
+ *             the worst of its colour stops (core#144). Reports one example
  *             per element kind.
  *
  * Usage:
@@ -96,24 +97,53 @@ function contrastProbe(dark) {
     const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
   };
-  // The effective background: semi-transparent layers composited over their
-  // ancestors down to the first opaque one. A gradient is not measured (null):
-  // header bands are checked by eye, not by a single colour.
-  const bgOf = (el) => {
+  const over = (top, under) => ({
+    r: top.r * top.a + under.r * (1 - top.a),
+    g: top.g * top.a + under.g * (1 - top.a),
+    b: top.b * top.a + under.b * (1 - top.a),
+    a: 1,
+  });
+  // The colour stops of each gradient in a computed background-image, topmost
+  // gradient first. Computed values are always colour functions, never names.
+  // A stop parse() cannot read stays in the list as null.
+  const gradients = (image) => image.split(/(?=(?:repeating-)?(?:linear|radial|conic)-gradient\()/)
+    .filter((g) => /^(repeating-)?(linear|radial|conic)-gradient\(/.test(g))
+    .map((g) => (g.match(/(?:rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\([^()]*\)/g) || []).map(parse))
+    .filter((stops) => stops.length);
+  // Every colour that can lie behind an element's text (core#144): its own and
+  // its ancestors' layers down to the first opaque one, composited. A flat
+  // colour gives one candidate; a gradient gives one per colour stop, and the
+  // caller judges the text against the worst. A stop is where a gradient is
+  // extreme, so this is exact unless the text's own colour lies BETWEEN two
+  // stops. A stop may be painted nowhere near the text: a false alarm there is
+  // cheaper than the header links nobody was told about.
+  const bgsOf = (el) => {
     const layers = [];
-    let base = dark ? { r: 18, g: 18, b: 18 } : { r: 255, g: 255, b: 255 };
-    for (; el; el = el.parentElement) {
+    const page = dark ? { r: 18, g: 18, b: 18, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+    for (let opaque = false; el && !opaque; el = el.parentElement) {
       const cs = getComputedStyle(el);
-      if (cs.backgroundImage.includes('gradient')) return null;
-      const c = parse(cs.backgroundColor);
-      if (!c || c.a === 0) continue;
-      if (c.a >= 1) { base = c; break; }
-      layers.push(c);
+      const own = gradients(cs.backgroundImage);
+      // A stop we cannot read may be opaque: judging the text against what lies
+      // behind it would invent a result, so the element is not measured.
+      if (own.some((stops) => stops.includes(null))) return null;
+      const flat = parse(cs.backgroundColor);
+      if (flat && flat.a > 0) own.push([flat]);
+      for (const layer of own) {
+        layers.push(layer);
+        if (layer.every((c) => c.a >= 1)) { opaque = true; break; }
+      }
     }
-    for (const l of layers.reverse()) {
-      base = { r: l.r * l.a + base.r * (1 - l.a), g: l.g * l.a + base.g * (1 - l.a), b: l.b * l.a + base.b * (1 - l.a) };
+    let bases = [page];
+    for (const layer of layers.reverse()) {
+      const next = new Map();
+      for (const b of bases) for (const c of layer) {
+        const m = over(c, b);
+        const o = { r: Math.round(m.r), g: Math.round(m.g), b: Math.round(m.b), a: 1 };
+        next.set(`${o.r},${o.g},${o.b}`, o);
+      }
+      bases = [...next.values()];
     }
-    return { r: Math.round(base.r), g: Math.round(base.g), b: Math.round(base.b) };
+    return bases;
   };
   const out = new Map();
   for (const el of document.querySelectorAll('body *')) {
@@ -122,10 +152,13 @@ function contrastProbe(dark) {
     // aria-hidden marks decoration (WCAG 1.4.3 exempts it), e.g. an empty cell's dot.
     if (cs.visibility === 'hidden' || cs.display === 'none' || el.closest('.visually-hidden,[hidden],svg,[aria-hidden="true"]')) continue;
     const fg = parse(cs.color);
-    const bg = bgOf(el);
-    if (!fg || !bg) continue;
-    const L1 = lum(fg), L2 = lum(bg);
-    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    if (!fg) continue;
+    const L1 = lum(fg);
+    const contrast = (c) => { const L2 = lum(c); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
+    const bgs = bgsOf(el);
+    if (!bgs) continue;
+    const bg = bgs.reduce((worst, c) => (contrast(c) < contrast(worst) ? c : worst));
+    const ratio = contrast(bg);
     const size = parseFloat(cs.fontSize), weight = +cs.fontWeight;
     // WCAG "large text": 18pt (24px), or 14pt (18.66px) bold.
     const min = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;

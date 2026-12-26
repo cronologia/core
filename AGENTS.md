@@ -38,7 +38,7 @@ skills/      The working method, as Claude skills (canonical copies):
              mine-video         video -> transcript -> ticket -> verified data
              dossier-research   the person-dossier checklist
              net-access         the ladder for blocked/geoblocked sources
-             data-edit          query -> edit -> validate/test/build -> commit
+             data-edit          query -> edit -> validate/build/test -> commit
              ingest-report      research reports -> dataset entries
              adopt-template     pulling shared machinery into a project
              preserve-sources   snapshots, link health, what goes in the vault
@@ -69,7 +69,7 @@ tools/       Agent-side analysis tooling + the project instantiator.
                                  rather than guess. yt-transcript.sh fetches
                                  what it detects and treats its LANG argument
                                  as an assertion (exit 2 on mismatch).
-adr/         Why core is built this way (ADR-0001..0005).
+adr/         Why core is built this way (ADR-0001..0009).
 ```
 
 ## The line that matters: Node vs Python
@@ -111,7 +111,7 @@ different commits. Therefore:
   `skills/bootstrap-project`.
 - **Existing project, new machinery:** follow `skills/adopt-template` — read the
   template's version, copy it, port validator + tests + styles, run the
-  project's `node scripts/validate-data.js && node --test && node build.js`, and
+  project's `node scripts/validate-data.js && node build.js && node --test`, and
   commit the regenerated `docs/` with the change.
 - **Skills:** `python3 tools/sync-skills.py <repo>` vendors `skills/*/SKILL.md`
   into `<repo>/.claude/skills/` with a `_synced.json` manifest;
@@ -128,8 +128,11 @@ different commits. Therefore:
    is holding; `git status` in every repo you did not touch stays empty.
 2. **Verify before committing:** bootstrap a scratch copy of `template/` with
    `data/chronology.example.json` as `data/chronology.json` and run
-   `node scripts/validate-data.js && node --test && node build.js`; run
+   `node scripts/validate-data.js && node build.js && node --test`; run
    `python3 -m unittest discover -s tools -p 'test_*.py'`.
+   A change to a renderer or the stylesheet also runs
+   `node --test tools/rendered.test.js` (core#145): it builds a page, renders
+   and prints it, and reads the PDF. Needs Playwright, Chromium and pdftotext.
 3. **Never edit another repo's data from here.** Core's own `data/` holds only
    the machinery exceptions above (example fixtures, the alias table, the place
    gazetteer), and no agent working in core touches a project dataset.
@@ -144,7 +147,9 @@ different commits. Therefore:
 6. **A scheduled check must be able to reach a reader.** Every scheduled
    workflow ends with the `./.github/actions/watchdog` step (core#99): a failing
    run opens or updates one `watchdog` issue, a clean full run closes it. A
-   session starts by reading open `watchdog` issues.
+   session starts by reading open `watchdog` issues. A check that GitHub has
+   switched off never fails, so `tools/disabled-workflows.py` looks for those
+   (core#143).
 7. **A skill change ships with its resync.** Sites vendor `skills/` and their
    CI checks the copy against core `main`, so merging a skill edit alone turns
    every site red on its next, unrelated push (core#117). Run

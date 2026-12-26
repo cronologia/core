@@ -1,6 +1,6 @@
 ---
 name: data-edit
-description: The mandatory loop for changing any Cronologia dataset — query, edit, validate, test, build, commit data plus regenerated docs together. Use before touching any data/*.json.
+description: The mandatory loop for changing any Cronologia dataset — query, edit, validate, build, test, commit data plus regenerated docs together. Use before touching any data/*.json.
 ---
 
 # Edit a dataset
@@ -24,9 +24,10 @@ is the source of truth; everything under `docs/` is compiled output.
    Cross-link shared terms with `[[term-id]]` instead of re-explaining them.
 3. **Run the gate, in order:**
    ```
-   node scripts/validate-data.js && node --test && node build.js
+   node scripts/validate-data.js && node build.js && node --test
    ```
-   All three must pass. `node build.js` regenerates `docs/`; CI fails the PR if
+   All three must pass, in that order: some tests read the built `docs/`, so
+   testing first judges the previous build. CI fails the PR if
    `docs/` drifts from `data/`.
 4. **Commit data and regenerated `docs/` in the same commit.** Never hand-edit a
    generated file — `docs/`, `data/i18n/*.json`, `data/archives.json`,

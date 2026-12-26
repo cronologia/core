@@ -110,11 +110,11 @@ citations and the four worked counterexamples are in
   pronouncement credited to Pius IX. The relabelling only runs one way.
 
 The Church states the distinction itself: DDF, *Norms for Proceeding in the
-Discernment of Alleged Supernatural Phenomena* (17 May 2024), art. 23 — "as a
+Discernment of Alleged Supernatural Phenomena* (17 May 2024), no. 23 (Part I) — "as a
 rule, neither the Diocesan Bishop, nor the Episcopal Conferences, nor the
 Dicastery will declare that these phenomena are of supernatural origin". Cite
-it as `ddf-norms-2024`.
+it as `ddf-norms-2024`, and by paragraph number: Article 23 is another text.
 
 Operationally: after any data edit run `node scripts/validate-data.js`,
-`node --test`, `node build.js`, and commit the regenerated `docs/` in the same
+`node build.js`, `node --test`, and commit the regenerated `docs/` in the same
 change. Never hand-edit generated files.
