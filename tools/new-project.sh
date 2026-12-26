@@ -8,7 +8,7 @@
 #
 # After running: write data/chronology.json (see template/data example and any
 # sibling project), README.md, AGENTS.md and context.md; then
-#   node scripts/validate-data.js && node --test && node build.js
+#   node scripts/validate-data.js && node build.js && node --test
 # Operational order that avoids the traps we hit in July 2026:
 #   1. Create the GitHub repo EMPTY, push with `main` as the first branch.
 #   2. Only then enable Pages (Source: GitHub Actions) — the github-pages

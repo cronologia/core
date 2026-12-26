@@ -28,7 +28,7 @@ shared base (fsspx's genealogy, tl's map); it never forks it.
    Both keep the build offline and deterministic; `--check` detects drift.
 5. **Run the project's own gate** and commit together:
    ```
-   node scripts/validate-data.js && node --test && node build.js
+   node scripts/validate-data.js && node build.js && node --test
    ```
    Commit the ported files and the regenerated `docs/` in one change; update the
    project's `AGENTS.md` repository map to name the new script or key.

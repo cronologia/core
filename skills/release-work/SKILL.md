@@ -16,7 +16,7 @@ description: The delivery ceremony for a wave of work — branch, fast-forward, 
    it** — never `git reset --hard`, never `--force`, never rebase someone else's
    published history to make it fit.
 3. **Commit data and regenerated `docs/` together**, after
-   `node scripts/validate-data.js && node --test && node build.js`. One logical
+   `node scripts/validate-data.js && node build.js && node --test`. One logical
    change per commit; a message that says what changed and why. End every commit
    message with the trailers the task specifies (`Co-Authored-By:` and
    `Claude-Session:`), and never put internal model identifiers in a commit

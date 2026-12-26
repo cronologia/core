@@ -14,7 +14,8 @@ the chronology projects are peers that cross-reference and never duplicate.**
    glossary ──[[term-id]] cross-links──>  PROJECT REPOS  <──cross-references──
    (shared terms, depends on nothing)     fsspx  tariqa  perennialism  rcc     (peers)
                                           fsp  tl  celam  grupopuebla  tfp
-                                          olavo + the Marian apparition repos
+                                          olavo  kofc  cristo  corcao
+                                          marioferreirasantos + the Marian apparition repos
                                           (full list below)
                                              ^
         archive ─────────────────────────────┘  shared sources + transcripts
@@ -64,8 +65,9 @@ its proxy (see the `net-access` skill).
 ## The project repos are peers
 
 `fsspx`, `tariqa`, `perennialism`, `rcc`, `fsp`, `tl`, `celam`, `grupopuebla`,
-`tfp`, `olavo`, and the Marian apparition chronologies — `fatima`, `lourdes`,
-`guadalupe`, `lasalette`, `gracas`, `lagrimas`, `cimbres`, `santos` (one
+`tfp`, `olavo`, `kofc`, `cristo`, `corcao`, `marioferreirasantos`, and the Marian
+apparition chronologies — `fatima`, `lourdes`, `guadalupe`, `lasalette`,
+`gracas`, `lagrimas`, `cimbres`, `aparecida`, `medjugorje`, `santos` (one
 apparition or devotional subject per repo). They all consume core and the
 glossary, and those that cite shared sources consume the archive. **They do
 not depend on each other, and they never duplicate each other's material.**

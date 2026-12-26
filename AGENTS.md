@@ -38,7 +38,7 @@ skills/      The working method, as Claude skills (canonical copies):
              mine-video         video -> transcript -> ticket -> verified data
              dossier-research   the person-dossier checklist
              net-access         the ladder for blocked/geoblocked sources
-             data-edit          query -> edit -> validate/test/build -> commit
+             data-edit          query -> edit -> validate/build/test -> commit
              ingest-report      research reports -> dataset entries
              adopt-template     pulling shared machinery into a project
              preserve-sources   snapshots, link health, what goes in the vault
@@ -69,7 +69,7 @@ tools/       Agent-side analysis tooling + the project instantiator.
                                  rather than guess. yt-transcript.sh fetches
                                  what it detects and treats its LANG argument
                                  as an assertion (exit 2 on mismatch).
-adr/         Why core is built this way (ADR-0001..0005).
+adr/         Why core is built this way (ADR-0001..0009).
 ```
 
 ## The line that matters: Node vs Python
@@ -111,7 +111,7 @@ different commits. Therefore:
   `skills/bootstrap-project`.
 - **Existing project, new machinery:** follow `skills/adopt-template` — read the
   template's version, copy it, port validator + tests + styles, run the
-  project's `node scripts/validate-data.js && node --test && node build.js`, and
+  project's `node scripts/validate-data.js && node build.js && node --test`, and
   commit the regenerated `docs/` with the change.
 - **Skills:** `python3 tools/sync-skills.py <repo>` vendors `skills/*/SKILL.md`
   into `<repo>/.claude/skills/` with a `_synced.json` manifest;
@@ -128,7 +128,7 @@ different commits. Therefore:
    is holding; `git status` in every repo you did not touch stays empty.
 2. **Verify before committing:** bootstrap a scratch copy of `template/` with
    `data/chronology.example.json` as `data/chronology.json` and run
-   `node scripts/validate-data.js && node --test && node build.js`; run
+   `node scripts/validate-data.js && node build.js && node --test`; run
    `python3 -m unittest discover -s tools -p 'test_*.py'`.
    A change to a renderer or the stylesheet also runs
    `node --test tools/rendered.test.js` (core#145): it builds a page, renders

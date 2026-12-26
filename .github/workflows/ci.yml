@@ -6,7 +6,7 @@ name: CI
 # by a manual local run; this makes that check automatic.
 #
 # Gates every push/PR with the same three commands the adopting repos run
-# (validate + test + build, against the shipped example dataset) plus the
+# (validate + build + test, against the shipped example dataset) plus the
 # agent-tooling test suite. Network-free by design: the build never fetches,
 # and the tools tests are hermetic (they stub the sibling-repo scans).
 
@@ -35,13 +35,13 @@ jobs:
           cp data/chronology.example.json data/chronology.json
           node scripts/validate-data.js
 
-      - name: Template — test suite
-        working-directory: template
-        run: node --test
-
       - name: Template — build
         working-directory: template
         run: node build.js
+
+      - name: Template — test suite
+        working-directory: template
+        run: node --test
 
       # Discovery rather than a named file: test_tools.py was the only suite
       # here until corpus-index arrived with its own, and naming them one by

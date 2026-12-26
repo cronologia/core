@@ -37,6 +37,8 @@ test('the validator keeps highlights few and short', () => {
   fs.copyFileSync(path.join(ROOT, 'build.js'), path.join(dir, 'build.js'));
   fs.cpSync(path.join(ROOT, 'src'), path.join(dir, 'src'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'data', 'glossary-terms.json'), path.join(dir, 'data', 'glossary-terms.json'));
+  const places = path.join(ROOT, 'data', 'places.json');
+  if (fs.existsSync(places)) fs.copyFileSync(places, path.join(dir, 'data', 'places.json'));
   fs.writeFileSync(path.join(dir, 'data', 'chronology.json'), JSON.stringify(d));
   let out = '';
   try { execFileSync(process.execPath, ['scripts/validate-data.js'], { cwd: dir, stdio: 'pipe' }); } catch (e) { out = `${e.stdout}${e.stderr}`; }

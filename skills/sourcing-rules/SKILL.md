@@ -116,5 +116,5 @@ Dicastery will declare that these phenomena are of supernatural origin". Cite
 it as `ddf-norms-2024`, and by paragraph number: Article 23 is another text.
 
 Operationally: after any data edit run `node scripts/validate-data.js`,
-`node --test`, `node build.js`, and commit the regenerated `docs/` in the same
+`node build.js`, `node --test`, and commit the regenerated `docs/` in the same
 change. Never hand-edit generated files.

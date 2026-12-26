@@ -54,9 +54,8 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 
 // >>> ADOPT: dataset  (this repo's dataset file)
-// The template ships the example skeleton; an adopting repo points this at its
-// own ('chronology.json', 'glossary.json') in the same commit.
-const DATASET = 'chronology.example.json';
+// The project's dataset once it exists, else the example the template ships.
+const DATASET = fs.existsSync(path.join(ROOT, 'data', 'chronology.json')) ? 'chronology.json' : 'chronology.example.json';
 // <<< ADOPT
 
 // A missing dataset is a FAILURE, never a skip. A completeness check that
