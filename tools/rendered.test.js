@@ -189,6 +189,9 @@ test('every text on the built page meets WCAG AA, light and dark, on a light acc
   for (const scheme of ['light', 'dark']) {
     const page = await browser.newPage({ colorScheme: scheme });
     await page.goto('file://' + path.join(dir, 'pt', 'index.html'));
+    // Sites with their own pages put links, flags and citations in the header.
+    await page.locator('.site-header .wrap').evaluate((el) => el.insertAdjacentHTML('beforeend',
+      '<p><a href="#x">back</a> <span class="flag">?</span> <sup class="cite"><a href="#x">[2]</a></sup></p>'));
     assert.deepEqual(await page.evaluate(contrastProbe, scheme === 'dark'), [], scheme);
     // Hover and focus must not swap in a page colour either.
     for (const act of ['hover', 'focus']) {

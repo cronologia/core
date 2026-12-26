@@ -34,6 +34,9 @@ body {
 .site-header .subtitle { margin: 0 0 1rem; font-size: 1.1rem; opacity: .92; }
 .site-header .lead { margin: 0 0 1rem; max-width: 64ch; opacity: .95; }
 .site-header .updated { margin: 0; font-size: .85rem; opacity: .8; }
+/* Links and date flags on the coloured header take its text colour: their own
+   is the accent, which is what the header is painted with (core#144). */
+.site-header a, .site-header .flag, .site-header sup.cite a { color: inherit; }
 /* Chips darken the header rather than lighten it: white on a lightened accent
    fell to 3.9:1 on the lighter sites (core#144). */
 .viz-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 0; }
