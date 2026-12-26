@@ -84,7 +84,7 @@ if (!isArr(d.references) || d.references.length === 0) {
     if (r.author !== undefined && !isStr(r.author)) err(`${at}.author must be a string, as a bibliography prints it ("Surname, Given; Surname, Given")`);
     if (r.issued !== undefined && !parseDate(r.issued)) err(`${at}.issued must be a real date, YYYY, YYYY-MM or YYYY-MM-DD, got ${JSON.stringify(r.issued)}`);
     if (r.lang !== undefined && !(isStr(r.lang) && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(r.lang))) err(`${at}.lang must be a language code such as "pt" or "pt-BR"`);
-    if (badEvidence(r.evidence)) err(`${at}.${EVIDENCE_RULE}`);
+    if (r.evidence !== undefined && badEvidence(r.evidence)) err(`${at}.${EVIDENCE_RULE}`);
   });
 }
 
