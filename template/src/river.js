@@ -101,5 +101,27 @@
     if (best >= 0) items[best].scrollIntoView({ block: 'start' });
   });
 
+  // A link into the list (a decade, one event) must land on something the
+  // reader can see: when the filters hide it, clear them first.
+  function reveal() {
+    var id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    var target = id && document.getElementById(id);
+    var li = target && target.closest('.rv-e');
+    if (!li || !li.hidden) return;
+    laneBoxes.forEach(function (b) { b.checked = true; });
+    firm.checked = false;
+    find.value = '';
+    apply();
+    target.scrollIntoView({ block: 'start' });
+  }
+  window.addEventListener('hashchange', reveal);
+  // Following the same link twice changes no hash, so listen for the click too.
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (a && a.getAttribute('href') === location.hash) reveal();
+  });
+
   apply();
+  reveal();
 }());

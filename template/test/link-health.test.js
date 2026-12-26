@@ -8,7 +8,7 @@ const {
   deriveUserAgent, headerSafe, extractTitle, decodeEntities, titleTokens, titleSimilarity,
   looksLikeNotFound, isSoftRedirect, classifyStatus, parseWaybackAvailable,
   isPriorityArchive, summarize, toMarkdown,
-  pageText, hasEvidence, charsetOf, rawSnapshotUrl, checkReference, collectReferences,
+  pageText, textKind, foldText, hasEvidence, charsetOf, rawSnapshotUrl, checkReference, collectReferences,
 } = require('../scripts/check-links.js');
 
 // ---- User-Agent ------------------------------------------------------------
@@ -215,6 +215,10 @@ test('a page in a character set we cannot read is not checked; plain text is com
   const odd = await look(t, Buffer.from('j\xe1 chegou', 'latin1'), 'text/html; charset=x-unknown', 'já chegou');
   assert.equal(odd.evidence[0].live, 'unchecked');
   t.mock.restoreAll();
+  // No character set declared, and the bytes are not UTF-8: what is not found may be there.
+  const garbled = await look(t, Buffer.from('j\xe1 chegou', 'latin1'), 'text/html', 'já chegou');
+  assert.equal(garbled.evidence[0].live, 'unchecked');
+  t.mock.restoreAll();
   for (const words of ['a < b > c', 'a &lt; b &gt; c']) {
     const plain = await look(t, `if ${words} then`, 'text/plain', words);
     assert.equal(plain.evidence[0].live, 'found', words);
@@ -242,7 +246,30 @@ test('a broken page does not stall the check', () => {
   // Each opener used to rescan the rest of the page: minutes at this size.
   const n = 200000;
   const start = Date.now();
-  for (const opener of ['<!--', '<script ', '<b ', '<x']) assert.ok(pageText(opener.repeat(n)).length > n, opener);
+  for (const opener of ['<!--', '<script ', '<b ', '<x', '<a b="', '<a b=\'">', '<template>', '<a b=']) assert.equal(typeof pageText(opener.repeat(n)), 'string', opener);
   assert.ok(Date.now() - start < 5000, `took ${Date.now() - start} ms`);
-  assert.equal(pageText('a<!--b--><SCRIPT>c</script ><style>d<i>e</i> <> f < g'), 'a   de <> f < g');
+  assert.equal(pageText('a<!--b--><SCRIPT>c</script >d<i>e</i> <> f < g'), 'a de <> f < g');
+});
+
+test('page text is what a reader sees', () => {
+  const sees = [
+    ['The <a title="x > y">Society</a> remains', 'The Society remains'],
+    ["one <span data-a='1 > 0' data-b=2>two</span>", 'one two'],
+    ['it is <b class=x>so</b> = "yes > no"', 'it is so = "yes > no"'],
+    ['Tra<!-- note -->dição', 'Tradição'],
+    ['<x><![CDATA[The phrase]]></x>', 'The phrase'],
+    ['&iquest;Qui&eacute;n? Notre&thinsp;Dame &pound;100', '¿Quién? Notre Dame £100'],
+    ['a <template><template></template>hidden</template>b', 'a b'],
+  ];
+  for (const [html, text] of sees) assert.equal(foldText(pageText(html)), foldText(text), html);
+  for (const tail of ['<!-- secret words', '<script>x = "secret words"', '<style>secret words', '<template>secret words']) {
+    assert.ok(!hasEvidence(`shown ${tail}`, 'secret words'), tail);
+    assert.ok(hasEvidence(`shown ${tail}`, 'shown'), tail);
+  }
+});
+
+test('only text is read as text', () => {
+  for (const t of ['', 'text/html; charset=utf-8', 'application/xhtml+xml', 'application/xml']) assert.equal(textKind(t), 'markup', t);
+  assert.equal(textKind('text/plain'), 'plain');
+  for (const t of ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/png']) assert.equal(textKind(t), null, t);
 });
