@@ -177,6 +177,8 @@ test('page-check judges text on a gradient against its worst stop', async () => 
   // A see-through stop shows what lies beneath it, here the light page.
   assert.equal((await contrast(on('linear-gradient(#111, transparent)'))).length, 1);
   assert.equal((await contrast(on('linear-gradient(#111, transparent), #222'))).length, 0);
+  // A stop the tool cannot read is not measured, never judged against what it hides.
+  assert.equal((await contrast(on('linear-gradient(lab(100 0 0), lab(100 0 0)), #fff'))).length, 0);
   // The topmost opaque gradient hides the layers under it.
   assert.equal((await contrast(on('linear-gradient(#111, #222), linear-gradient(#fff, #fff)'))).length, 0);
 });

@@ -105,9 +105,10 @@ function contrastProbe(dark) {
   });
   // The colour stops of each gradient in a computed background-image, topmost
   // gradient first. Computed values are always colour functions, never names.
+  // A stop parse() cannot read stays in the list as null.
   const gradients = (image) => image.split(/(?=(?:repeating-)?(?:linear|radial|conic)-gradient\()/)
     .filter((g) => /^(repeating-)?(linear|radial|conic)-gradient\(/.test(g))
-    .map((g) => (g.match(/(?:rgba?|oklch|oklab|color)\([^()]*\)/g) || []).map(parse).filter(Boolean))
+    .map((g) => (g.match(/(?:rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\([^()]*\)/g) || []).map(parse))
     .filter((stops) => stops.length);
   // Every colour that can lie behind an element's text (core#144): its own and
   // its ancestors' layers down to the first opaque one, composited. A flat
@@ -122,6 +123,9 @@ function contrastProbe(dark) {
     for (let opaque = false; el && !opaque; el = el.parentElement) {
       const cs = getComputedStyle(el);
       const own = gradients(cs.backgroundImage);
+      // A stop we cannot read may be opaque: judging the text against what lies
+      // behind it would invent a result, so the element is not measured.
+      if (own.some((stops) => stops.includes(null))) return null;
       const flat = parse(cs.backgroundColor);
       if (flat && flat.a > 0) own.push([flat]);
       for (const layer of own) {
@@ -151,7 +155,9 @@ function contrastProbe(dark) {
     if (!fg) continue;
     const L1 = lum(fg);
     const contrast = (c) => { const L2 = lum(c); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
-    const bg = bgsOf(el).reduce((worst, c) => (contrast(c) < contrast(worst) ? c : worst));
+    const bgs = bgsOf(el);
+    if (!bgs) continue;
+    const bg = bgs.reduce((worst, c) => (contrast(c) < contrast(worst) ? c : worst));
     const ratio = contrast(bg);
     const size = parseFloat(cs.fontSize), weight = +cs.fontWeight;
     // WCAG "large text": 18pt (24px), or 14pt (18.66px) bold.

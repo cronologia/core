@@ -27,6 +27,7 @@ sent to api.github.com only, for its higher rate limit. Stdlib only.
 """
 
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -80,7 +81,7 @@ def check(fetch, repos):
     for repo in repos:
         try:
             workflows = pages(fetch, f"/repos/{OWNER}/{repo}/actions/workflows", "workflows")
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, KeyError, ValueError) as e:
             findings.append(f"UNREACHABLE  {repo}: {e}")
             continue
         for w in workflows:
@@ -107,7 +108,7 @@ def main(argv=None):
     if not repos:
         try:
             repos = repositories(fetch)
-        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ValueError) as e:
             print(f"UNREACHABLE  the list of repositories: {e}")
             return 1
     if not repos:

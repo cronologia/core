@@ -42,7 +42,7 @@
     "<key event>": "<acontecimiento clave>",
     "Paris, France": "París, Francia",
     "<event with uncertain date>": "<acontecimiento con fecha incierta>",
-    "<sources disagree — say how. Prose fields may cross-link the shared glossary with an inline marker, e.g. a [[latae-sententiae|latae sententiae]] penalty or plain [[schism]].>": "<las fuentes discrepan — diga cómo. Los campos de prosa pueden remitir al glosario común con un marcador, p. ej. una pena [[latae-sententiae|latae sententiae]] o simplemente [[schism]].>",
+    "<sources disagree — say how. Prose fields may cross-link the shared glossary with an inline marker, e.g. a [[latae-sententiae|latae sententiae]] penalty or plain [[schism]].>": "<las fuentes discrepan — diga cómo. Los campos de prosa pueden remitir al glosario común con un marcador, p. ej. una pena [[latae-sententiae|latae sententiae]] o simplemente [[schism|cisma]].>",
     "<prose about the dating: which sources disagree, and what the date still rests on>": "<prosa sobre la datación: qué fuentes discrepan y en qué se apoya aún la fecha>",
     "<who dates it to 1979, and from what evidence>": "<quién lo fecha en 1979, y con qué indicios>",
     "<who gives a range — `to` closes it>": "<quién da un intervalo — `to` lo cierra>",
@@ -104,7 +104,7 @@
     "<acts of Church authorities about it>": "<actos de las autoridades de la Iglesia al respecto>",
     "<why this subject is contested terrain>": "<por qué este tema es terreno discutido>",
     "<X ≠ Y>": "<X ≠ Y>",
-    "<the distinction people flatten, stated with attribution — e.g. [[sedevacantism]] is not the same as [[schism]] (link ids must exist in data/glossary-terms.json)>": "<la distinción que suele borrarse, con atribución — p. ej. [[sedevacantism]] no es lo mismo que [[schism]] (los ids deben existir en data/glossary-terms.json)>",
+    "<the distinction people flatten, stated with attribution — e.g. [[sedevacantism]] is not the same as [[schism]] (link ids must exist in data/glossary-terms.json)>": "<la distinción que suele borrarse, con atribución — p. ej. [[sedevacantism|sedevacantismo]] no es lo mismo que [[schism|cisma]] (los ids deben existir en data/glossary-terms.json)>",
     "<what this source is, in the project's own voice — a perspective label, or why a dead link was accepted. Prose, and translated; the publisher above is a name, and is not.>": "<qué es esta fuente, en la voz del propio proyecto — una etiqueta de perspectiva, o por qué se aceptó un enlace muerto. Es prosa y se traduce; el publisher de arriba es un nombre y no se traduce.>"
   }
 }

@@ -1,6 +1,7 @@
 """disabled-workflows.py against a stubbed API (core#143). No network."""
 
 import contextlib
+import http.client
 import importlib.util
 import io
 import os
@@ -47,9 +48,11 @@ class DisabledWorkflows(unittest.TestCase):
         self.assertEqual((findings, len(notes)), ([], 1))
 
     def test_an_unreachable_repository_is_a_finding_and_the_rest_are_checked(self):
-        fetch = api({"a": urllib.error.URLError("down"), "b": [wf("x.yml", "disabled_inactivity")]})
-        findings, _, _ = dw.check(fetch, ["a", "b"])
-        self.assertEqual([f.split()[0] for f in findings], ["UNREACHABLE", "SWITCHED"])
+        for error in (urllib.error.URLError("down"), http.client.IncompleteRead(b"[")):
+            with self.subTest(error=type(error).__name__):
+                fetch = api({"a": error, "b": [wf("x.yml", "disabled_inactivity")]})
+                findings, _, _ = dw.check(fetch, ["a", "b"])
+                self.assertEqual([f.split()[0] for f in findings], ["UNREACHABLE", "SWITCHED"])
 
     def test_listings_are_read_to_the_last_page(self):
         many = [wf(f"w{i}.yml") for i in range(dw.PER_PAGE)] + [wf("last.yml", "disabled_inactivity")]
