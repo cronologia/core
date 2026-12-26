@@ -51,6 +51,8 @@ function fixture() {
     year: 1780 + i * 10, title: `Event ${i}`, text: 'Text.', dateVerified: i % 3 !== 0,
     threads: [i % 2 ? 'a' : 'b'], sources: src,
   }));
+  // A busy decade with an unverified date: the strongest cell, hatched.
+  for (let i = 1; i < 4; i += 1) d.events.push({ ...d.events[23], year: 2010 + i, title: `Late ${i}`, dateVerified: false });
   d.chronologySpine = {};
   d.branchTimeline.trunk.start = 1900;
   d.branchTimeline.branches[2].label = 'A late branch with a long name';
@@ -140,4 +142,45 @@ test('the print-only figures stay off the screen', async () => {
   assert.equal(await page.locator('.rv-ribbon-print').isVisible(), false);
   assert.equal(await page.locator('.rv-ribbon').first().isVisible(), true);
   await page.close();
+});
+
+/* Contrast (core#144): page-check once skipped every gradient, so it passed a
+ * header whose language links measured 1.1:1. */
+const { contrastProbe } = require('./page-check.js');
+
+async function contrast(html, scheme = 'light') {
+  const page = await browser.newPage({ colorScheme: scheme });
+  await page.setContent(html);
+  const low = await page.evaluate(contrastProbe, scheme === 'dark');
+  await page.close();
+  return low;
+}
+
+test('page-check judges text on a gradient against its worst stop', async () => {
+  const on = (bg, fg = '#fff') => `<body><p style="color:${fg};background:${bg}">text</p>`;
+  assert.equal((await contrast(on('linear-gradient(90deg, #111, #222)'))).length, 0);
+  const [low] = await contrast(on('linear-gradient(90deg, #111, #eee)'));
+  assert.match(low, /^p 1\.\d+ rgb\(255, 255, 255\) on rgb\(238,238,238\)/);
+  assert.equal((await contrast(on('linear-gradient(90deg, #111, oklch(0.95 0.02 90))'))).length, 1, 'modern colour functions');
+  // A see-through stop shows what lies beneath it, here the light page.
+  assert.equal((await contrast(on('linear-gradient(#111, transparent)'))).length, 1);
+  assert.equal((await contrast(on('linear-gradient(#111, transparent), #222'))).length, 0);
+  // The topmost opaque gradient hides the layers under it.
+  assert.equal((await contrast(on('linear-gradient(#111, #222), linear-gradient(#fff, #fff)'))).length, 0);
+});
+
+test('every text on the built page meets WCAG AA, light and dark, on a light accent', async () => {
+  // White on this accent gives 5.0:1, the narrowest margin in the family (lourdes).
+  const dir = build('light-accent', fixture(), '#2f7d4f');
+  for (const scheme of ['light', 'dark']) {
+    const page = await browser.newPage({ colorScheme: scheme });
+    await page.goto('file://' + path.join(dir, 'pt', 'index.html'));
+    assert.deepEqual(await page.evaluate(contrastProbe, scheme === 'dark'), [], scheme);
+    // Hover and focus must not swap in a page colour either.
+    for (const act of ['hover', 'focus']) {
+      await page.locator('.lang-switch a').first()[act]();
+      assert.deepEqual(await page.evaluate(contrastProbe, scheme === 'dark'), [], `${scheme}, ${act}`);
+    }
+    await page.close();
+  }
 });

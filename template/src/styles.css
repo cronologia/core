@@ -34,9 +34,11 @@ body {
 .site-header .subtitle { margin: 0 0 1rem; font-size: 1.1rem; opacity: .92; }
 .site-header .lead { margin: 0 0 1rem; max-width: 64ch; opacity: .95; }
 .site-header .updated { margin: 0; font-size: .85rem; opacity: .8; }
+/* Chips darken the header rather than lighten it: white on a lightened accent
+   fell to 3.9:1 on the lighter sites (core#144). */
 .viz-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 0; }
-.viz-chips a { display: inline-block; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); color: #fff; text-decoration: none; font-size: .82rem; font-weight: 600; padding: .3rem .75rem; border-radius: 999px; white-space: nowrap; }
-.viz-chips a:hover { background: rgba(255,255,255,.28); }
+.viz-chips a { display: inline-block; background: rgba(0,0,0,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; text-decoration: none; font-size: .82rem; font-weight: 600; padding: .3rem .75rem; border-radius: 999px; white-space: nowrap; }
+.viz-chips a:hover { background: rgba(0,0,0,.32); }
 
 /* Nav */
 .site-nav { position: sticky; top: 0; z-index: 10; background: #2a2f3a; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
@@ -300,8 +302,10 @@ figure.chrono-spine figcaption {
 
 /* Language switcher (i18n) */
 .lang-switch { float: right; display: flex; gap: .35rem; align-items: center; font-size: .8rem; font-weight: 700; }
-.lang-switch a { color: var(--muted); text-decoration: none; padding: .1rem .3rem; border-radius: 3px; }
-.lang-switch a:hover { color: var(--accent); background: var(--accent-soft); }
+/* The links sit on the coloured header, so they take its own text colour
+   (core#144): the page's muted grey measured 1.1:1 there. */
+.lang-switch a { color: inherit; text-decoration: none; padding: .1rem .3rem; border-radius: 3px; }
+.lang-switch a:hover, .lang-switch a:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
 .lang-switch .lang-current { color: var(--accent-dark); background: var(--accent-soft); padding: .1rem .3rem; border-radius: 3px; }
 
 /* Machine-translation disclaimer (non-English pages) */
@@ -429,6 +433,11 @@ table.sw-grid tbody th[scope="row"] {
 /* An unverified date in the cell: hatched, plus the visible ? marker. */
 .sw-has-unverified {
   background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.65) 0 3px, transparent 3px 6px);
+}
+/* The two strong steps print white numbers, so their hatch darkens: white
+   stripes left the number at 1.9:1 (core#144). */
+.sw-i3.sw-has-unverified, .sw-i4.sw-has-unverified {
+  background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.35) 0 3px, transparent 3px 6px);
 }
 .sw-flag { font-size: .7em; vertical-align: super; margin-left: .1em; }
 .sw-break { background: repeating-linear-gradient(0deg, var(--line) 0 2px, transparent 2px 6px); width: 1.2rem; color: var(--muted); }
@@ -822,7 +831,7 @@ sup.cite a[aria-expanded] { text-decoration: underline; }
   a { color: var(--accent-hi); }
   .site-nav a { color: #e8e6e1; }
   .facts dt, .flag, .related-link a, sup.cite a, ol.references a, .archive-link:hover,
-  .lang-switch a:hover, .lang-switch .lang-current, .party-link a { color: var(--accent-hi); }
+  .lang-switch .lang-current, .party-link a { color: var(--accent-hi); }
   .glossary-link { color: var(--accent-hi); border-bottom-color: var(--accent-hi); }
   .notice-attribution { background: #2a2416; }
   .i18n-disclaimer { background: #2a2416; border-bottom-color: #4a3d1f; color: #e3cf8f; }
