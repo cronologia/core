@@ -72,6 +72,8 @@ test('add-ids: short ids from the title, with the year only where two are alike'
   assert.equal(slug("The 'hot summer' ordinations"), 'hot-summer-ordinations');
   assert.equal(slug('Fundação da Ordem em São Paulo'), 'fundacao-da-ordem-em-sao-paulo');
   assert.equal(slug('First general meeting under the name of the Knights'), 'first-general-meeting-under-the-name', 'cut at a word, never on "of the"');
+  assert.equal(slug("Official pilgrimages authorized — 'not… an authentication', says the Holy See"), 'official-pilgrimages-authorized', 'a long title stops at its first clause');
+  assert.equal(slug('August: children detained; an apparition is reported at Valinhos'), 'august-children-detained-an-apparition', 'unless that leaves one word');
   const ids = newIds([{ year: 1950, title: 'Congress' }, { year: -4, title: 'Congress' }, { year: -4, title: 'Congress' }, { year: 1960, title: '教' }], 'events');
   assert.deepEqual([...ids.values()], ['congress', 'congress-4-bce', 'congress-4-bce-2', 'event']);
 });

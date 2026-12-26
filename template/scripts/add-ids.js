@@ -26,8 +26,21 @@ const SMALL = new Set(['the', 'a', 'an']);
 const DANGLING = new Set(('the a an of to at on in and for by with from as is was st no that which under when '
   + 'de da do das dos la el los las le du des e y em en').split(' '));
 
-/** "The 'hot summer' ordinations" -> "hot-summer-ordinations", cut at a word. */
+/**
+ * "The 'hot summer' ordinations" -> "hot-summer-ordinations". A title too long
+ * for an id stops at its first clause ("Official pilgrimages authorized — 'not…
+ * an authentication'" -> "official-pilgrimages-authorized"): cut at a word, the
+ * id can say what the title does not. Only a title with no such break is cut there.
+ */
 function slug(text) {
+  const full = shorten(text);
+  if (!full.cut) return full.id;
+  const clause = shorten(String(text).split(/\s*[;:(—]\s*|\s–\s/)[0]);
+  return !clause.cut && clause.id.includes('-') ? clause.id : full.id;
+}
+
+/** The text as an id of at most MAX characters, and whether words were left out. */
+function shorten(text) {
   const words = String(text || '').replace(/\[\[[^\]|]*\|?([^\]]*)\]\]/g, '$1')
     .replace(/[øØłŁđĐ]/g, (c) => ({ ø: 'o', ł: 'l', đ: 'd' }[c.toLowerCase()]))
     .replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe')
@@ -40,7 +53,7 @@ function slug(text) {
     kept.push(w);
   }
   if (kept.length < words.length) while (kept.length > 1 && DANGLING.has(kept[kept.length - 1])) kept.pop();
-  return kept.join('-').slice(0, MAX);
+  return { id: kept.join('-').slice(0, MAX), cut: kept.length < words.length };
 }
 
 /** The id for each entry that has none, as a Map of index -> id. */
