@@ -1,7 +1,7 @@
 {
   "_meta": {
     "targetLang": "es",
-    "coverage": "99/99",
+    "coverage": "101/101",
     "generatedBy": "seed example shipped with the template — hand-authored, NOT produced by scripts/translate.js",
     "note": "Example cache for the bundled chronology.example.json so a fresh bootstrap renders all three locales. A real project replaces it. Record the true origin of your strings here: 'scripts/translate.js via TRANSLATE_ENDPOINT' only when a backend actually produced them.",
     "humanReviewed": false
@@ -105,6 +105,8 @@
     "<why this subject is contested terrain>": "<por qué este tema es terreno discutido>",
     "<X ≠ Y>": "<X ≠ Y>",
     "<the distinction people flatten, stated with attribution — e.g. [[sedevacantism]] is not the same as [[schism]] (link ids must exist in data/glossary-terms.json)>": "<la distinción que suele borrarse, con atribución — p. ej. [[sedevacantism|sedevacantismo]] no es lo mismo que [[schism|cisma]] (los ids deben existir en data/glossary-terms.json)>",
-    "<what this source is, in the project's own voice — a perspective label, or why a dead link was accepted. Prose, and translated; the publisher above is a name, and is not.>": "<qué es esta fuente, en la voz del propio proyecto — una etiqueta de perspectiva, o por qué se aceptó un enlace muerto. Es prosa y se traduce; el publisher de arriba es un nombre y no se traduce.>"
+    "<what this source is, in the project's own voice — a perspective label, or why a dead link was accepted. Prose, and translated; the publisher above is a name, and is not.>": "<qué es esta fuente, en la voz del propio proyecto — una etiqueta de perspectiva, o por qué se aceptó un enlace muerto. Es prosa y se traduce; el publisher de arriba es un nombre y no se traduce.>",
+    "b. 1950": "n. 1950",
+    "About the data": "Sobre los datos"
   }
 }

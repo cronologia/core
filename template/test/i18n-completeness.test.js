@@ -136,6 +136,11 @@ function parseSubtreeSets() {
   for (const m of code.matchAll(/([A-Za-z_$][\w$]*)\s*:\s*new Set\(\[([^\]]*)\]\)/g)) {
     map[m[1]] = new Set((m[2].match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1)));
   }
+  // `figures` is the general rule plus a key of its own, written as a spread.
+  const general = parseSet('TRANSLATABLE_KEYS', 10);
+  for (const m of code.matchAll(/([A-Za-z_$][\w$]*)\s*:\s*new Set\(\[\s*\.\.\.TRANSLATABLE_KEYS\b/g)) {
+    for (const k of general) map[m[1]].add(k);
+  }
   assert.ok(
     map.references && map.references.size,
     'failed to parse SUBTREE_TRANSLATABLE out of build.js');
@@ -158,7 +163,8 @@ function translatableStrings() {
     if (val && typeof val === 'object') {
       return Object.keys(val).forEach((k) => walk(val[k], k, here));
     }
-    if (typeof val === 'string' && keys.has(key)) out.push(val);
+    // `dates` under a person holds prose only where it holds a letter (core#163).
+    if (typeof val === 'string' && keys.has(key) && (key !== 'dates' || /\p{L}/u.test(val))) out.push(val);
   };
   walk(data, null, null);
   return [...new Set(out)];

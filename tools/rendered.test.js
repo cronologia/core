@@ -54,6 +54,7 @@ function fixture() {
   // A busy decade with an unverified date: the strongest cell, hatched.
   for (let i = 1; i < 4; i += 1) d.events.push({ ...d.events[23], year: 2010 + i, title: `Late ${i}`, dateVerified: false });
   d.chronologySpine = {};
+  d.sourcing = {};
   d.branchTimeline.trunk.start = 1900;
   d.branchTimeline.branches[2].label = 'A late branch with a long name';
   d.approvalLadder = {
@@ -117,6 +118,28 @@ for (const [label, size, width] of [['A4', A4, 595], ['6x9in', TRADE, 432]]) {
     for (const n of ['Antecedents (attributed, not adopted)', 'Diocesan inquiries']) assert.ok(ribbon.includes(n), `lane "${n}" is not named on the ribbon`);
   });
 }
+
+test('the sourcing figure prints its numbers and keeps its four shades apart', async () => {
+  const file = path.join(site(), 'pt', 'index.html');
+  for (const size of [A4, TRADE]) {
+    const { text, words } = await print(file, size);
+    const at = text.lastIndexOf('Sobre os dados');
+    const fig = text.slice(at, text.indexOf('não as avalia', at));
+    for (const s of ['enciclopédias', '1780s', '2010s', 'Todos os acontecimentos']) assert.ok(fig.includes(s), `${s} missing from the printed figure`);
+    assert.deepEqual(words.filter((w) => w.right > (size === A4 ? 595 : 432)), [], 'text runs off the page');
+  }
+  // Without hue: four different fills, each with an outline.
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto('file://' + file);
+  const fills = await page.locator('.src-grid thead .src-sw').evaluateAll((els) => els.map((el) => {
+    const s = getComputedStyle(el); return `${s.backgroundColor} ${s.backgroundImage} ${parseFloat(s.borderTopWidth) >= 1}`;
+  }));
+  assert.equal(new Set(fills).size, 4);
+  assert.ok(fills.every((f) => f.endsWith('true')));
+  const over = await page.locator('#sourcing th, #sourcing td').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > 360).map((el) => el.textContent));
+  assert.deepEqual(over, [], 'nothing is cut off on a phone');
+  await page.close();
+});
 
 test('print: no screen instruction is printed, in any language', async () => {
   const wanted = { en: /Hover or focus|Select a (decade|number|marker)/, es: /Pase el cursor|Seleccione un/, pt: /Passe o cursor|Selecione um/ };

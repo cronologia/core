@@ -12,7 +12,12 @@
  *     declared title, or reads as a "not found"/error page, is flagged as
  *     SUSPECT (possibly-unrelated content) rather than silently trusted;
  *   - whether an Internet Archive (Wayback) snapshot exists
- *     (https://archive.org/wayback/available).
+ *     (https://archive.org/wayback/available);
+ *   - for a reference with an `evidence` phrase, whether the page still carries
+ *     it, and whether the archived copy does (core#149). A page can answer 200
+ *     and no longer say what we cite; that is its own category, not "dead".
+ * It also lists the statements whose `asOf` date is over six months old
+ * (core#148).
  *
  * A URL that FAILS (dead) or is SUSPECT *and* has no Wayback snapshot is marked
  * `priorityArchive: true` — top of the queue for scripts/archive-refs.js.
@@ -37,6 +42,7 @@
  * Env:    LINK_CHECK_DELAY_MS    min ms between requests (default 1100, min 1000)
  *         LINK_CHECK_TIMEOUT_MS  per-request timeout (default 30000, bounded)
  *         LINK_CHECK_MAX_BYTES   bytes read from a GET body for the title (default 65536)
+ *         LINK_CHECK_EVIDENCE_BYTES  bytes read when looking for an evidence phrase (default 5000000)
  */
 
 const fs = require('fs');
@@ -47,9 +53,12 @@ const ROOT = path.join(__dirname, '..');
 // A repo points this at its own source of truth (chronology.json, glossary.json).
 const DATA_FILE = path.join(ROOT, 'data', 'chronology.json');
 // <<< ADOPT
+// The snapshots the published page links to (written by archive-refs.js).
+const ARCHIVES_FILE = path.join(ROOT, 'data', 'archives.json');
 
 const DELAY_MS = Math.max(1000, clampInt(process.env.LINK_CHECK_DELAY_MS, 1100, 0, 600000));
 const TIMEOUT_MS = clampInt(process.env.LINK_CHECK_TIMEOUT_MS, 30000, 1000, 120000);
+const EVIDENCE_BYTES = clampInt(process.env.LINK_CHECK_EVIDENCE_BYTES, 5000000, 65536, 50000000);
 const MAX_BYTES = clampInt(process.env.LINK_CHECK_MAX_BYTES, 65536, 1024, 5000000);
 
 function clampInt(raw, dflt, min, max) {
@@ -203,6 +212,57 @@ function isPriorityArchive(verdict, hasSnapshot) {
   return (verdict === 'dead' || verdict === 'suspect') && !hasSnapshot;
 }
 
+const NAMED = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', shy: '', mdash: '—', ndash: '–',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', hellip: '…', middot: '·',
+  szlig: 'ß', aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ', oslash: 'ø', Oslash: 'Ø', ordf: 'ª', ordm: 'º', deg: '°',
+};
+const MARKS = { grave: '\u0300', acute: '\u0301', circ: '\u0302', tilde: '\u0303', uml: '\u0308', ring: '\u030a', cedil: '\u0327', caron: '\u030c' };
+
+/** The words a reader sees in an HTML page, on one line. */
+function pageText(html) {
+  return String(html)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    // Inline tags may split a word ("<b>O</b>lavo"); any other tag ends one.
+    .replace(/<\/?(?:a|abbr|b|bdi|cite|em|font|i|mark|q|s|small|span|strong|sub|sup|u|wbr)\b[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+\d*));/gi, (whole, hex, dec, name) => {
+      if (name) {
+        if (Object.prototype.hasOwnProperty.call(NAMED, name)) return NAMED[name];
+        const m = /^([A-Za-z])(grave|acute|circ|tilde|uml|ring|cedil|caron)$/.exec(name);
+        return m ? m[1] + MARKS[m[2]] : whole;
+      }
+      const code = hex ? parseInt(hex, 16) : Number(dec);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ' ';
+    });
+}
+
+/** Case, spacing, quotation marks and dashes vary between copies of one text. */
+function foldText(s) {
+  return String(s).normalize('NFKC').toLowerCase()
+    .replace(/[\u00ad\u200b-\u200d\ufeff]/g, '')
+    .replace(/[‘’‚‛′`´]/g, "'").replace(/[“”„‟″«»]/g, '"')
+    .replace(/[‐-―−]/g, '-')
+    .replace(/\s+/g, ' ').trim();
+}
+
+/** Does this page carry the phrase? */
+function hasEvidence(html, phrase) {
+  return foldText(pageText(html)).includes(foldText(phrase));
+}
+
+/** The character set a page declares, in its header or its first bytes. */
+function charsetOf(contentType, head) {
+  const m = /charset\s*=\s*["']?([\w.:-]+)/i.exec(contentType || '') || /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(head || '');
+  return m ? m[1].toLowerCase() : 'utf-8';
+}
+
+/** The address of a snapshot as it was captured, without the archive's own bar. */
+function rawSnapshotUrl(archiveUrl) {
+  return String(archiveUrl).replace(/(\/web\/\d{4,14})(?:[a-z]{2}_)?\//, '$1id_/');
+}
+
 /* -------------------------------------------------------------------------
  * Network (only reached when the script actually runs, never in tests).
  * ---------------------------------------------------------------------- */
@@ -256,8 +316,42 @@ async function httpRequest(url, { method, range, userAgent, wantBody }) {
   }
 }
 
-/** Check one reference URL end-to-end. */
-async function checkReference(ref, userAgent) {
+/**
+ * Look for a phrase on a live page: 'found', 'missing', or 'unchecked' when the
+ * answer would not be about the text (an error, a PDF, a page cut short).
+ */
+async function lookForEvidence(url, phrase, userAgent) {
+  await throttle();
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': userAgent, Accept: '*/*' }, redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const type = res.headers.get('content-type') || '';
+    if (!res.ok || !res.body || (type && !/text\/|html|xml/i.test(type))) {
+      if (res.body) await res.body.cancel().catch(() => {});
+      return 'unchecked';
+    }
+    const chunks = [];
+    let size = 0;
+    const reader = res.body.getReader();
+    while (size < EVIDENCE_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      size += value.length;
+    }
+    const cut = size >= EVIDENCE_BYTES;
+    if (cut) await reader.cancel().catch(() => {});
+    const bytes = Buffer.concat(chunks);
+    let decoder;
+    try { decoder = new TextDecoder(charsetOf(type, bytes.subarray(0, 2048).toString('latin1'))); } catch { decoder = new TextDecoder(); }
+    if (hasEvidence(decoder.decode(bytes), phrase)) return 'found';
+    return cut ? 'unchecked' : 'missing';
+  } catch {
+    return 'unchecked';
+  }
+}
+
+/** Check one reference URL end-to-end. `stored` is the snapshot the page links to. */
+async function checkReference(ref, userAgent, stored) {
   const url = ref.url;
   const result = {
     id: ref.id || null,
@@ -272,6 +366,8 @@ async function checkReference(ref, userAgent) {
     soft404: false,
     snapshot: { exists: false, archiveUrl: null, timestamp: null },
     priorityArchive: false,
+    evidence: null, // null: the reference declares no phrase
+    snapshotEvidence: null,
     note: '',
   };
 
@@ -326,6 +422,17 @@ async function checkReference(ref, userAgent) {
     result.snapshot = { exists: true, archiveUrl: snap.archiveUrl, timestamp: snap.timestamp || null };
   }
 
+  // 4) The evidence phrase, on the page and on the copy a reader falls back on.
+  // The stored snapshot comes first: it is the one the site publishes.
+  if (ref.evidence) {
+    result.evidence = verdict === 'ok' ? await lookForEvidence(url, ref.evidence, userAgent) : 'unchecked';
+    const copy = (stored && stored.archiveUrl) || result.snapshot.archiveUrl;
+    if (copy) {
+      result.evidenceCopy = copy;
+      result.snapshotEvidence = await lookForEvidence(rawSnapshotUrl(copy), ref.evidence, userAgent);
+    }
+  }
+
   result.verdict = verdict;
   result.priorityArchive = isPriorityArchive(verdict, result.snapshot.exists);
   return result;
@@ -348,13 +455,21 @@ async function lookupSnapshot(url, userAgent) {
  * Report assembly.
  * ---------------------------------------------------------------------- */
 
-function summarize(results) {
-  const s = { total: results.length, ok: 0, dead: 0, suspect: 0, inconclusive: 0, priorityArchive: 0 };
+/** The phrase is gone from the live page, or was never in the archived copy. */
+function phraseMissing(r) {
+  return r.evidence === 'missing' || r.snapshotEvidence === 'missing';
+}
+
+function summarize(results, stale = []) {
+  const s = { total: results.length, ok: 0, dead: 0, suspect: 0, inconclusive: 0, priorityArchive: 0, phraseMissing: 0, stale: stale.length };
   for (const r of results) {
     s[r.verdict] = (s[r.verdict] || 0) + 1;
     if (r.priorityArchive) s.priorityArchive++;
+    if (phraseMissing(r)) s.phraseMissing++;
   }
-  s.flagged = s.dead + s.suspect + s.inconclusive;
+  // The workflow opens its issue on this number, so everything a person must
+  // look at counts, not only the links that failed.
+  s.flagged = s.dead + s.suspect + s.inconclusive + s.phraseMissing + s.stale;
   return s;
 }
 
@@ -370,6 +485,8 @@ function toMarkdown(report) {
   lines.push(`- ⚠️ Suspect (soft-404 / unrelated redirect): **${s.suspect}**`);
   lines.push(`- ❔ Inconclusive (403/429/5xx/timeout — bot-blocked or transient, NOT dead): **${s.inconclusive}**`);
   lines.push(`- 🗄️ Top-priority to archive (broken **and** no Wayback snapshot): **${s.priorityArchive}**`);
+  if (s.phraseMissing) lines.push(`- 📄 Loads, but the evidence phrase is missing: **${s.phraseMissing}**`);
+  if (s.stale) lines.push(`- 📅 Statements about the present, last checked over six months ago: **${s.stale}**`);
   lines.push('');
 
   const section = (title, rows) => {
@@ -388,6 +505,23 @@ function toMarkdown(report) {
   section('🗄️ Archive now (broken, no snapshot)', report.results.filter((r) => r.priorityArchive));
   section('❌ Dead', report.results.filter((r) => r.verdict === 'dead' && !r.priorityArchive));
   section('⚠️ Suspect (soft-404)', report.results.filter((r) => r.verdict === 'suspect' && !r.priorityArchive));
+  const gone = report.results.filter(phraseMissing);
+  if (gone.length) {
+    lines.push('## 📄 Loads, phrase missing', '');
+    lines.push('The address answers, but the words we rely on were not found. The page may have been rewritten, may need JavaScript, or may have shown a robot check: open it before changing anything.', '');
+    const say = { found: 'found', missing: '**missing**', unchecked: 'could not be read' };
+    for (const r of gone) {
+      const copy = r.snapshotEvidence ? `[archived copy](${r.evidenceCopy}): ${say[r.snapshotEvidence]}` : 'no archived copy';
+      lines.push(`- [${r.id || r.url}](${r.url}) · live page: ${say[r.evidence]} · ${copy}`);
+    }
+    lines.push('');
+  }
+  const stale = report.stale || [];
+  if (stale.length) {
+    lines.push('## 📅 Check whether this is still true', '');
+    for (const x of stale) lines.push(`- \`${x.at}\` ${x.text} (as of ${x.asOf})`);
+    lines.push('');
+  }
   section('❔ Inconclusive', report.results.filter((r) => r.verdict === 'inconclusive'));
 
   if (s.flagged === 0) {
@@ -471,11 +605,18 @@ async function main() {
   // <<< ADOPT
   const userAgent = deriveUserAgent(project);
 
+  let snapshots = {};
+  try { snapshots = JSON.parse(fs.readFileSync(ARCHIVES_FILE, 'utf8')).snapshots || {}; } catch { /* none stored yet */ }
+  // A site with its own compiler (fsp, glossary) may not export this; it then
+  // has no asOf either.
+  const { staleStatements } = require('../build.js');
+  const stale = staleStatements ? staleStatements(data) : [];
+
   const results = [];
   for (const ref of references) {
     process.stderr.write(`checking ${ref.id || ref.url} …\n`);
     /* eslint-disable no-await-in-loop */
-    results.push(await checkReference(ref, userAgent));
+    results.push(await checkReference(ref, userAgent, snapshots[ref.url]));
     /* eslint-enable no-await-in-loop */
   }
 
@@ -484,7 +625,8 @@ async function main() {
     project,
     checkedAt: new Date().toISOString(),
     userAgent,
-    summary: summarize(results),
+    summary: summarize(results, stale),
+    stale,
     results,
   };
 
@@ -496,7 +638,7 @@ async function main() {
   const s = report.summary;
   process.stderr.write(
     `\nDone: ${s.total} checked — ${s.ok} ok, ${s.dead} dead, ${s.suspect} suspect, ` +
-    `${s.inconclusive} inconclusive, ${s.priorityArchive} to archive.\n`
+    `${s.inconclusive} inconclusive, ${s.priorityArchive} to archive, ${s.phraseMissing} with the evidence phrase missing, ${s.stale} stale statement(s).\n`
   );
   // Exit 0 even when links are flagged: the scheduled workflow decides what to
   // do with the report (open/update an issue). Only a hard error above exits 1.
@@ -514,4 +656,5 @@ module.exports = {
   deriveUserAgent, headerSafe, extractTitle, decodeEntities, titleTokens, titleSimilarity,
   looksLikeNotFound, isSoftRedirect, classifyStatus, parseWaybackAvailable,
   isPriorityArchive, summarize, toMarkdown, parseArgs,
+  pageText, foldText, hasEvidence, charsetOf, rawSnapshotUrl, phraseMissing, checkReference,
 };

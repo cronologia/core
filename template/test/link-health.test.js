@@ -8,6 +8,7 @@ const {
   deriveUserAgent, headerSafe, extractTitle, decodeEntities, titleTokens, titleSimilarity,
   looksLikeNotFound, isSoftRedirect, classifyStatus, parseWaybackAvailable,
   isPriorityArchive, summarize, toMarkdown,
+  hasEvidence, charsetOf, rawSnapshotUrl, checkReference,
 } = require('../scripts/check-links.js');
 
 // ---- User-Agent ------------------------------------------------------------
@@ -148,4 +149,52 @@ test('toMarkdown renders counts, the priority section, and a stable marker', () 
   assert.match(md, /https:\/\/dead\.org/);
   assert.match(md, /ARCHIVE NOW/);
   assert.match(md, /<!-- link-health-report -->/, 'stable marker for the upsert step');
+});
+
+// ---- evidence phrases (core#149) and stale statements (core#148) --------------
+
+test('hasEvidence reads the page as a reader does', () => {
+  const page = '<title>Olavo</title><script>var a = "in a script";</script><p>Dom Jos&eacute; <b>O</b>lavo&nbsp;disse:\n &#8220;a f&#xE9;&#8221; &ndash; ontem</p><!-- hidden words -->';
+  assert.equal(hasEvidence(page, 'José Olavo disse: "a fé" - ontem'), true);
+  assert.equal(hasEvidence(page, 'in a script'), false);
+  assert.equal(hasEvidence(page, 'hidden words'), false);
+  assert.equal(hasEvidence('<td>one</td><td>two</td>', 'onetwo'), false, 'a cell ends a word');
+  assert.equal(hasEvidence('&bogus; &#0; &#99999999;', 'x'), false, 'broken entities do not throw');
+});
+
+test('charset and snapshot addresses', () => {
+  assert.equal(charsetOf('text/html; charset=ISO-8859-1', ''), 'iso-8859-1');
+  assert.equal(charsetOf('text/html', '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">'), 'windows-1252');
+  assert.equal(charsetOf('', ''), 'utf-8');
+  assert.equal(rawSnapshotUrl('https://web.archive.org/web/20260416171718/https://a.org/web/2020/x'), 'https://web.archive.org/web/20260416171718id_/https://a.org/web/2020/x');
+});
+
+test('a page that answers without the phrase is its own category, and the stored copy is tested too', async (t) => {
+  const stored = { archiveUrl: 'https://web.archive.org/web/20260101000000/https://page.org/' };
+  const asked = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts = {}) => {
+    asked.push(url);
+    if (url.includes('/wayback/available')) return new Response('{}');
+    if (url.includes('id_/')) return new Response('<title>Login</title>');
+    return new Response(opts.method === 'HEAD' ? null : Buffer.from('<p>A pedra j\xe1 n\xe3o est\xe1</p>', 'latin1'), { headers: { 'content-type': 'text/html; charset=iso-8859-1' } });
+  });
+  const ref = { id: 'r', url: 'https://page.org/', title: 'T', evidence: 'já não está' };
+  const r = await checkReference(ref, 'ua', stored);
+  assert.deepEqual([r.verdict, r.evidence, r.snapshotEvidence], ['ok', 'found', 'missing']);
+  assert.ok(asked.includes('https://web.archive.org/web/20260101000000id_/https://page.org/'), 'the copy the site publishes');
+  const stale = [{ at: 'figures[0]', asOf: '2026-01-01', text: 'Ana' }];
+  const summary = summarize([r], stale);
+  assert.deepEqual([summary.dead, summary.phraseMissing, summary.stale, summary.flagged], [0, 1, 1, 2]);
+  const md = toMarkdown({ project: 'P', checkedAt: 'x', summary, results: [r], stale });
+  assert.match(md, /## 📄 Loads, phrase missing[\s\S]*live page: found · \[archived copy\]\(.*\): \*\*missing\*\*/);
+  assert.match(md, /`figures\[0\]` Ana \(as of 2026-01-01\)/);
+  assert.doesNotMatch(md, /resolved cleanly/);
+});
+
+test('a phrase that cannot be looked for is never reported missing', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => (url.includes('archive.org') ? new Response('{}')
+    : new Response('%PDF', { headers: { 'content-type': 'application/pdf' } })));
+  const r = await checkReference({ id: 'r', url: 'https://page.org/a.pdf', title: 'T', evidence: 'words' }, 'ua');
+  assert.deepEqual([r.evidence, r.snapshotEvidence], ['unchecked', null]);
+  assert.equal(summarize([r]).phraseMissing, 0);
 });

@@ -71,10 +71,48 @@ Both are numbered paragraphs of Part I, not articles: Articles 17 and 23, in Par
 II, cover the evaluation of an investigation and how a determination is made
 known (core#146).
 
-Cite it as `ddf-norms-2024`. It is in all seven repos, with a shared
-disambiguation item whose English text is byte-identical across them, so the
-es/pt translations are authored once and a reader moving between sites meets
-one wording.
+Cite it as `ddf-norms-2024`. The apparition repos share one disambiguation item
+about it, so the es/pt translations are authored once.
+
+### The shared item says only what is true on every site
+
+The first shared text named other sites' ladders ("Lourdes 1862 and La Salette
+1851 are quoted verbatim"), which was false on `cimbres` and `gracas`, and it ran
+to 451 words (core#147). In a book it would appear five times. The shared text is
+now this one. It names no site and does not assume that the page has a ladder.
+Copy it as it stands, then add one or two sentences, as a separate item, about
+the site's own case: who acted, about what, and when.
+
+<!-- shared-text:start -->
+**en** — *Approved for pilgrimage is not the same as approved as an apparition.*
+A shrine, a crowned image, a feast or a papal visit honours a devotion. It does
+not say that an apparition happened. Since 2024 the Church's own norms state that,
+as a rule, neither the bishop, nor the bishops' conference, nor the Dicastery for
+the Doctrine of the Faith will declare such a phenomenon supernatural. Where a
+bishop did rule on an apparition, the chronology of that apparition quotes the
+ruling.
+
+**es** — *Aprobado para la peregrinación no es lo mismo que aprobado como aparición.*
+Un santuario, una imagen coronada, una fiesta o una visita papal honran una
+devoción. No dicen que una aparición haya ocurrido. Desde 2024 las propias normas
+de la Iglesia establecen que, por regla general, ni el obispo, ni la conferencia
+episcopal, ni el Dicasterio para la Doctrina de la Fe declararán sobrenatural un
+fenómeno así. Cuando un obispo sí se pronunció sobre una aparición, la cronología
+de esa aparición cita su decisión.
+
+**pt** — *Aprovado para peregrinação não é o mesmo que aprovado como aparição.*
+Um santuário, uma imagem coroada, uma festa ou uma visita papal honram uma
+devoção. Não dizem que uma aparição tenha acontecido. Desde 2024 as próprias
+normas da Igreja estabelecem que, em regra, nem o bispo, nem a conferência
+episcopal, nem o Dicastério para a Doutrina da Fé declararão sobrenatural um
+fenômeno desses. Quando um bispo de fato se pronunciou sobre uma aparição, a
+cronologia dessa aparição cita a decisão.
+<!-- shared-text:end -->
+
+Source: `ddf-norms-2024`, no. 23 (Part I), which also lets the Pope authorise an
+exception. The es and pt texts paraphrase it; they do not quote the official
+translations. When `glossary` has a `nihil-obstat` term (cronologia/glossary#25),
+the longer explanation belongs there and this item links to it.
 
 Three independent confirmations, all from sources with the opposite interest:
 

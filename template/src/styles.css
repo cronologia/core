@@ -309,6 +309,53 @@ figure.chrono-spine figcaption {
   .cs-break-label { font-size: .6rem; }
 }
 
+/* A present-tense statement's date (core#148), and an event's own anchor. */
+.as-of { color: var(--muted); font-size: .9em; }
+[id^="event-"] { scroll-margin-top: var(--rv-clear, 4rem); }
+
+/* How well each period is sourced (core#158). Ink only, no hue: dark, grey,
+   hatched and white must stay apart on a black-and-white page. The numbers
+   carry the figure; the bars repeat them. */
+figure.sourcing { margin: 0 0 1rem; }
+table.src-grid { border-collapse: collapse; width: 100%; font-size: .84rem; }
+.src-grid th, .src-grid td { padding: .28rem .4rem; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.src-grid thead th { font-size: .74rem; line-height: 1.25; vertical-align: bottom; width: 6.2rem; }
+.src-grid tr > th:first-child { text-align: left; width: 4.5rem; }
+.src-grid tr > th:first-child a { white-space: nowrap; }
+.src-grid .src-bar { width: auto; padding-right: .8rem; }
+.src-bar div { display: flex; height: .95rem; }
+.src-bar i, .src-sw { box-sizing: border-box; border: 1px solid var(--ink); }
+.src-bar i + i { border-left-width: 0; }
+.src-sw { display: block; width: 1.1rem; height: .7rem; margin: 0 0 .2rem auto; }
+.src-kinds { background: var(--ink); }
+.src-several { background: color-mix(in srgb, var(--ink) 38%, transparent); }
+.src-single { background: repeating-linear-gradient(45deg, var(--ink) 0 1px, transparent 1px 4px); }
+.src-encyclopedia { background: transparent; }
+.src-zero { color: var(--muted); }
+.src-grid .src-gap td { text-align: center; color: var(--muted); font-size: .76rem; }
+.src-grid .src-total > * { font-weight: 700; border-top: 2px solid var(--ink); }
+figure.sourcing figcaption { font-size: .78rem; color: var(--muted); margin-top: .5rem; line-height: 1.45; }
+/* On a phone or a 6-inch page the four columns leave no room for a bar beside
+   them, so each decade's bar goes under its numbers. */
+@media (max-width: 640px) {
+  table.src-grid { font-size: .82rem; }
+  .src-grid tr { display: grid; grid-template-columns: 3.2rem repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); padding: .2rem 0; }
+  .src-grid th, .src-grid td { border: 0; padding: .1rem; }
+  .src-grid thead tr { align-items: end; }
+  .src-grid thead th, .src-grid tr > th:first-child { width: auto; }
+  .src-grid thead th { font-size: .62rem; letter-spacing: -.01em; }
+  .src-grid thead .src-bar { display: none; }
+  .src-grid .src-bar { order: 1; grid-column: 1 / -1; padding: 0 .1rem .1rem 3.2rem; }
+  .src-bar div { height: .6rem; }
+  .src-grid .src-gap td, .src-grid .src-total th { grid-column: 1 / -1; }
+  .src-grid .src-total { border-top: 2px solid var(--ink); }
+  .src-grid .src-total > * { border-top: 0; }
+  .src-grid .src-total td:nth-child(2) { grid-column: 2; }
+}
+@media print {
+  .src-grid tr, figure.sourcing figcaption { break-inside: avoid; page-break-inside: avoid; }
+}
+
 /* Language switcher (i18n) */
 .lang-switch { float: right; display: flex; gap: .35rem; align-items: center; font-size: .8rem; font-weight: 700; }
 /* The links sit on the coloured header, so they take its own text colour
@@ -543,8 +590,10 @@ figure.approval-ladder { margin: 0 0 1rem; }
 .al-negative .al-node-link, .al-panel.al-negative { border-left-color: #9c3848; }
 .al-negative .al-node-status, .al-negative .al-status { color: #85303d; }
 .al-inconclusive .al-node-link, .al-panel.al-inconclusive,
+.al-outcome-unknown .al-node-link, .al-panel.al-outcome-unknown,
 .al-reported-undocumented .al-node-link, .al-panel.al-reported-undocumented { border-left-color: #8a6a16; }
 .al-inconclusive .al-node-status, .al-inconclusive .al-status,
+.al-outcome-unknown .al-node-status, .al-outcome-unknown .al-status,
 .al-reported-undocumented .al-node-status, .al-reported-undocumented .al-status { color: #6f5512; }
 .al-pending .al-node-link, .al-panel.al-pending { border-left-color: #2e6f8e; }
 .al-pending .al-node-status, .al-pending .al-status { color: #255a73; }
@@ -864,6 +913,7 @@ sup.cite a[aria-expanded] { text-decoration: underline; }
   .al-favourable .al-node-status, .al-favourable .al-status { color: #7fd1a0; }
   .al-negative .al-node-status, .al-negative .al-status { color: #f0a0ab; }
   .al-inconclusive .al-node-status, .al-inconclusive .al-status,
+  .al-outcome-unknown .al-node-status, .al-outcome-unknown .al-status,
   .al-reported-undocumented .al-node-status, .al-reported-undocumented .al-status { color: #e3c77a; }
   .al-pending .al-node-status, .al-pending .al-status { color: #8cc8e6; }
   .al-adjacent .al-node-status, .al-adjacent .al-status { color: #c3a9e8; }
