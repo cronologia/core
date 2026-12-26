@@ -2746,8 +2746,9 @@ function renderOrgCard(org, refNumById, ui) {
 const SOURCING_CLASSES = ['kinds', 'several', 'single', 'encyclopedia'];
 
 /** Which class an event falls in, or null when it cites nothing countable. */
-function sourcingClass(ev, typeById) {
-  const cited = [...new Set(Array.isArray(ev.sources) ? ev.sources : [])]
+function sourcingClass(ev, typeById, idByUrl = new Map()) {
+  // An event may cite a listed reference by its address: that is one source, not two.
+  const cited = [...new Set((Array.isArray(ev.sources) ? ev.sources : []).map((s) => (typeById.has(s) ? s : idByUrl.get(s) || s)))]
     .filter((id) => typeById.has(id) || /^https?:/.test(id));
   if (cited.length === 0) return null;
   const kinds = new Set(cited.map((id) => typeById.get(id) || 'web'));
@@ -2759,10 +2760,11 @@ function sourcingClass(ev, typeById) {
 function layoutSourcing(sourcing, events, references) {
   if (!sourcing) return null;
   const typeById = new Map((references || []).map((r) => [r.id, r.type]));
+  const idByUrl = new Map((references || []).map((r) => [r.url, r.id]));
   const zero = () => ({ kinds: 0, several: 0, single: 0, encyclopedia: 0, total: 0 });
   const byDecade = new Map(); const totals = zero();
   for (const ev of events || []) {
-    const cls = Number.isFinite(ev.year) ? sourcingClass(ev, typeById) : null;
+    const cls = Number.isFinite(ev.year) ? sourcingClass(ev, typeById, idByUrl) : null;
     if (!cls) continue;
     const d = decadeBucket(ev.year);
     if (!byDecade.has(d)) byDecade.set(d, zero());

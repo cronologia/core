@@ -215,18 +215,21 @@ function isPriorityArchive(verdict, hasSnapshot) {
 const NAMED = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', shy: '', mdash: '—', ndash: '–',
   lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', hellip: '…', middot: '·',
+  iquest: '¿', iexcl: '¡', bull: '•', sect: '§', para: '¶', pound: '£', euro: '€', copy: '©', reg: '®', trade: '™',
+  ensp: ' ', emsp: ' ', thinsp: ' ', zwnj: '', zwj: '',
   szlig: 'ß', aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ', oslash: 'ø', Oslash: 'Ø', ordf: 'ª', ordm: 'º', deg: '°',
 };
 const MARKS = { grave: '\u0300', acute: '\u0301', circ: '\u0302', tilde: '\u0303', uml: '\u0308', ring: '\u030a', cedil: '\u0327', caron: '\u030c' };
 
 /**
  * Replace every run from an `open` match to the next `close` with `put`. An
- * opener that is never closed stays as it is. The obvious single expression
+ * opener that is never closed stays as it is, or with `dropTail` hides the rest
+ * of the page, as a browser would. The obvious single expression
  * (/<!--[\s\S]*?-->/) rescans the rest of the page for each such opener, which
  * takes minutes on a broken page of a megabyte; this looks for each kind of
  * closer once, and stops when there is none left.
  */
-function replaceRuns(text, open, closeOf, put) {
+function replaceRuns(text, open, closeOf, put, dropTail = false) {
   const closers = new Map(); // closing expression -> itself, or null once none is left
   let out = '';
   let at = 0;
@@ -235,22 +238,65 @@ function replaceRuns(text, open, closeOf, put) {
     const source = closeOf(m);
     if (!closers.has(source)) closers.set(source, new RegExp(source, 'gi'));
     const close = closers.get(source);
-    if (!close) continue;
+    if (!close) continue; // never closed
     close.lastIndex = m.index + m[0].length;
-    if (!close.exec(text)) { closers.set(source, null); continue; }
+    if (!close.exec(text)) {
+      if (dropTail) return out + text.slice(at, m.index);
+      closers.set(source, null);
+      continue;
+    }
     out += text.slice(at, m.index) + put;
     at = close.lastIndex;
   }
   return out + text.slice(at);
 }
 
+const INLINE = /^(?:a|abbr|b|bdi|cite|em|font|i|mark|q|s|small|span|strong|sub|sup|u|wbr)$/i;
+
+/**
+ * Take the tags out. A tag ends at its own ">", not at one inside a quoted
+ * attribute. Inline tags may split a word ("<b>O</b>lavo"); any other tag ends
+ * one. <template> contents go too, since a browser never shows them. Reads
+ * forward only: `next` remembers where it last found each character.
+ */
+function stripTags(text) {
+  const seen = {};
+  const next = (ch, from) => {
+    if (seen[ch] === undefined || (seen[ch] !== -1 && seen[ch] < from)) seen[ch] = text.indexOf(ch, from);
+    return seen[ch];
+  };
+  let out = '';
+  let at = 0;
+  let depth = 0; // open <template>s
+  for (const m of text.matchAll(/<(\/?)([a-z][^\s/>]*|[!?])/gi)) {
+    if (m.index < at) continue; // inside the tag just read
+    let end = next('>', m.index + m[0].length);
+    if (end === -1) break; // no tag closes after this
+    for (let i = m.index + m[0].length; ;) {
+      const eq = next('=', i);
+      if (eq === -1 || eq > end) break;
+      let q = eq + 1;
+      while (q < end && /\s/.test(text[q])) q++;
+      const close = text[q] === '"' || text[q] === "'" ? next(text[q], q + 1) : -1;
+      i = close === -1 ? eq + 1 : close + 1;
+      if (close > end) end = next('>', close);
+      if (end === -1) return depth ? out : out + text.slice(at);
+    }
+    const name = m[2];
+    if (!depth) out += text.slice(at, m.index) + (INLINE.test(name) ? '' : ' ');
+    if (/^template$/i.test(name)) depth = m[1] ? Math.max(0, depth - 1) : depth + 1;
+    at = end + 1;
+  }
+  return depth ? out : out + text.slice(at);
+}
+
 /** The words a reader sees in an HTML page, on one line. */
 function pageText(html) {
-  let text = replaceRuns(String(html), /<!--/g, () => '-->', ' ');
-  text = replaceRuns(text, /<(script|style|template)\b/gi, (m) => `</${m[1].toLowerCase()}\\s*>`, ' ');
-  // Inline tags may split a word ("<b>O</b>lavo"); any other tag ends one.
-  text = replaceRuns(text, /<\/?(?:a|abbr|b|bdi|cite|em|font|i|mark|q|s|small|span|strong|sub|sup|u|wbr)\b/gi, () => '>', '');
-  return replaceRuns(text, /<(?=[^>])/g, () => '>', ' ')
+  // CDATA (XML) is text. A comment may sit inside a word; nothing shows there.
+  let text = String(html).replace(/<!\[CDATA\[|\]\]>/g, '');
+  text = replaceRuns(text, /<!--/g, () => '-->', '', true);
+  text = replaceRuns(text, /<(script|style)\b/gi, (m) => `</${m[1].toLowerCase()}\\s*>`, ' ', true);
+  return stripTags(text)
     .replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+\d*));/gi, (whole, hex, dec, name) => {
       if (name) {
         if (Object.prototype.hasOwnProperty.call(NAMED, name)) return NAMED[name];
@@ -280,6 +326,13 @@ function hasEvidence(html, phrase) {
 function charsetOf(contentType, head) {
   const m = /charset\s*=\s*["']?([\w.:-]+)/i.exec(contentType || '') || /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(head || '');
   return m ? m[1].toLowerCase() : 'utf-8';
+}
+
+/** Can we read this content type as text? Matches the type itself: "openxmlformats" is not XML. */
+function textKind(contentType) {
+  const media = String(contentType || '').split(';')[0].trim().toLowerCase();
+  if (!media || /^(text\/(html|xml)|application\/xml|[\w.-]+\/[\w.-]+\+xml)$/.test(media)) return 'markup';
+  return media.startsWith('text/') ? 'plain' : null;
 }
 
 /** The address of a snapshot as it was captured, without the archive's own bar. */
@@ -351,7 +404,8 @@ async function lookForEvidence(url, phrases, userAgent) {
   try {
     const res = await fetch(url, { headers: { 'User-Agent': userAgent, Accept: '*/*' }, redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) });
     const type = res.headers.get('content-type') || '';
-    if (!res.ok || !res.body || (type && !/text\/|html|xml/i.test(type))) {
+    const kind = textKind(type);
+    if (!res.ok || !res.body || !kind) {
       if (res.body) await res.body.cancel().catch(() => {});
       return unchecked;
     }
@@ -364,14 +418,16 @@ async function lookForEvidence(url, phrases, userAgent) {
       chunks.push(value);
       size += value.length;
     }
-    const cut = size >= EVIDENCE_BYTES;
-    if (cut) await reader.cancel().catch(() => {});
+    if (size >= EVIDENCE_BYTES) await reader.cancel().catch(() => {});
     const bytes = Buffer.concat(chunks);
     // An unknown character set throws here, and so counts as unread: a guess
     // would garble the accents and report the phrase missing.
     const body = new TextDecoder(charsetOf(type, bytes.subarray(0, 2048).toString('latin1'))).decode(bytes);
     // Only markup has tags to take out; in plain text "a < b > c" is the text.
-    const text = foldText(!type || /html|xml/i.test(type) ? pageText(body) : body);
+    const text = foldText(kind === 'markup' ? pageText(body) : body);
+    // Bytes that do not fit the declared set come out as U+FFFD, and a 206 is
+    // part of a page: in both, not finding the phrase says nothing.
+    const cut = size >= EVIDENCE_BYTES || res.status === 206 || body.includes('\ufffd');
     return phrases.map((p) => (text.includes(foldText(p)) ? 'found' : cut ? 'unchecked' : 'missing'));
   } catch {
     return unchecked;
@@ -708,5 +764,5 @@ module.exports = {
   deriveUserAgent, headerSafe, extractTitle, decodeEntities, titleTokens, titleSimilarity,
   looksLikeNotFound, isSoftRedirect, classifyStatus, parseWaybackAvailable,
   isPriorityArchive, summarize, toMarkdown, parseArgs,
-  pageText, foldText, hasEvidence, charsetOf, rawSnapshotUrl, checkReference, collectReferences,
+  pageText, textKind, foldText, hasEvidence, charsetOf, rawSnapshotUrl, checkReference, collectReferences,
 };

@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const TEMPLATE = path.join(__dirname, '..', 'template');
 const A4 = { format: 'A4' };
@@ -243,4 +243,77 @@ test('the lead is hidden only on the chronology page, on a phone screen', async 
   await page.close();
   assert.ok((await print(figure, A5)).text.includes('BIOGRAPHY'), 'A5: the figure page');
   assert.ok((await print(home, A5)).text.includes(lead), 'A5: the chronology page');
+});
+
+/* The book (core#157): the compiler itself refuses a book that Chromium had to
+ * shrink or that used another typeface, so a clean exit already says both. What
+ * is checked here is that every printed page number is the right one. */
+function bookSite(tweak = () => {}) {
+  const dir = path.join(work, `book-${Math.random().toString(36).slice(2)}`);
+  fs.cpSync(TEMPLATE, dir, { recursive: true });
+  const data = fixture();
+  data.events.forEach((e, i) => { e.id = `event-${i}`; });
+  // The book's typeface has no "about" sign, and the compiler refuses to borrow one.
+  data.numbersChart = JSON.parse(JSON.stringify(data.numbersChart).replaceAll('≈', 'c. '));
+  const keys = ['ribbon', 'threads', 'sourcing', 'approvalLadder', 'lineage', 'branchTimeline', 'numbersChart', 'map'];
+  const say = (en) => ({ en });
+  const ids = data.events.map((e) => e.id);
+  const half = Math.floor(ids.length / 2);
+  const plan = {
+    title: say('A Test of Books'),
+    parts: [{ title: say('Part'), chapters: [
+      { id: 'one', status: 'written', title: say('Chapter Alpha'), events: ids.slice(0, half) },
+      { id: 'two', status: 'written', title: say('Chapter Beta'), events: ids.slice(half) },
+    ] }],
+    figures: keys.map((key) => ({ id: key.toLowerCase(), key, title: say(`Figure of ${key}`) })),
+    people: ids.map((id, i) => ({ id: `p${i}`, index: `Person${i}x` })),
+  };
+  const filler = 'Plain words that fill the page and run on for a while. '.repeat(9);
+  const tell = (list, from) => list.map((id, i) => `{{event:${id}}} MARK${from + i}x opens. [Person${from + i}x](person:p${from + i}) stands here. ${filler}[@example-ref]`);
+  const files = { one: tell(ids.slice(0, half), 0), two: [...tell(ids.slice(half), half), ...keys.map((k) => `{{figure:${k.toLowerCase()}}}`)] };
+  tweak({ data, plan, files });
+  fs.writeFileSync(path.join(dir, 'data', 'chronology.json'), JSON.stringify(data));
+  fs.writeFileSync(path.join(dir, 'data', 'book.json'), JSON.stringify(plan));
+  fs.mkdirSync(path.join(dir, 'book', 'en'), { recursive: true });
+  for (const [f, paras] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'book', 'en', `${f}.md`), paras.join('\n\n'));
+  // The site is in a temporary folder, so say where CI installed Playwright; the
+  // script then finds the browser as it would for anyone.
+  const NODE_PATH = [path.join(__dirname, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter);
+  const r = spawnSync(process.execPath, ['scripts/book.js', 'en'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_PATH } });
+  return { ...r, plan, pdf: path.join(dir, 'book', 'out', 'book-en.pdf') };
+}
+
+test('book: every figure fits the 6x9in page, and every page number is right', () => {
+  const { status, stdout, stderr, plan, pdf } = bookSite();
+  assert.equal(status, 0, stdout + stderr);
+  const pages = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).split('\f').slice(0, -1);
+  const pageOf = (s, from = 0) => pages.findIndex((p, i) => i >= from && p.includes(s)) + 1;
+  // The folio printed on a page is its number in the file.
+  const at = pageOf('MARK3x');
+  assert.match(pages[at - 1].trimStart().split('\n')[0], new RegExp(`(^|\\s)${at}(\\s|$)`));
+  const contents = pages[pageOf('Contents') - 1];
+  for (const title of ['Chapter Alpha', 'Chapter Beta']) {
+    const opens = pageOf(title, 3);
+    assert.match(contents, new RegExp(`${title}\\s+${opens}\\b`), title);
+    assert.equal(opens % 2, 1, `${title} opens on a right-hand page`);
+  }
+  const index = pages.slice(pageOf('Index of people', 4) - 1).join('\n');
+  plan.people.forEach((p, i) => {
+    const n = pageOf(`MARK${i}x`);
+    assert.ok(n > 0);
+    const told = pageOf(`${p.index} stands`) || n;
+    assert.match(index, new RegExp(`${p.index}, ${told}\\b`), p.index);
+  });
+  for (const f of plan.figures) assert.ok(pages.some((p) => p.includes(f.title.en)), f.id);
+  const right = [...execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' }).matchAll(/xMax="([\d.]+)" yMax="[\d.]+">([^<]*)/g)].filter((m) => +m[1] > 432 - 0.6 * 72);
+  assert.deepEqual(right.map((m) => m[2]), [], 'text runs into the margin');
+});
+
+test('book: something wider than the page, or in another typeface, is refused', () => {
+  const wide = bookSite(({ files }) => { files.one[0] += ` ${'W'.repeat(120)}`; });
+  assert.equal(wide.status, 1);
+  assert.match(wide.stderr, /shrank the whole book/);
+  const alien = bookSite(({ files }) => { files.one[0] += ' \u4e2d'; });
+  assert.equal(alien.status, 1);
+  assert.match(alien.stderr, /missing from the book's typeface.*\u4e2d/);
 });

@@ -45,6 +45,9 @@ family — who consumes what, and the standing project boundaries), and
 - [`adr/0010-permanent-ids-and-dated-claims.md`](adr/0010-permanent-ids-and-dated-claims.md)
   — what a book needs from the data: ids that never change, people linked by
   hand, bibliography, and claims that carry their date and their evidence.
+- [`adr/0011-books-are-compiled-from-a-plan.md`](adr/0011-books-are-compiled-from-a-plan.md)
+  — a site becomes a book from a plan, prose and its own data; the compiler
+  fails rather than lose an event or guess a citation, and checks its own PDF.
 
 ```
 template/   Skeleton for a new chronology project: zero-dependency compiler,

@@ -30,8 +30,8 @@ break a single project build.
 ```
 template/    Canonical skeleton for a chronology project: zero-dependency
              compiler (build.js), schema validator, node:test suites, deploy /
-             wayback / link-health workflows, base stylesheet with accent
-             tokens, AGENTS.md skeleton, example data.
+             wayback / link-health workflows, the book compiler
+             (scripts/book.js, ADR-0011), base stylesheet with accent tokens, AGENTS.md skeleton, example data.
 skills/      The working method, as Claude skills (canonical copies):
              sourcing-rules     the discipline every repo follows (load first)
              bootstrap-project  research -> data -> build -> publish -> tickets
@@ -69,7 +69,7 @@ tools/       Agent-side analysis tooling + the project instantiator.
                                  rather than guess. yt-transcript.sh fetches
                                  what it detects and treats its LANG argument
                                  as an assertion (exit 2 on mismatch).
-adr/         Why core is built this way (ADR-0001..0010).
+adr/         Why core is built this way (ADR-0001..0011).
 ```
 
 ## The line that matters: Node vs Python
