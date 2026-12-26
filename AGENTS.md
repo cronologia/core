@@ -130,6 +130,9 @@ different commits. Therefore:
    `data/chronology.example.json` as `data/chronology.json` and run
    `node scripts/validate-data.js && node --test && node build.js`; run
    `python3 -m unittest discover -s tools -p 'test_*.py'`.
+   A change to a renderer or the stylesheet also runs
+   `node --test tools/rendered.test.js` (core#145): it builds a page, renders
+   and prints it, and reads the PDF. Needs Playwright, Chromium and pdftotext.
 3. **Never edit another repo's data from here.** Core's own `data/` holds only
    the machinery exceptions above (example fixtures, the alias table, the place
    gazetteer), and no agent working in core touches a project dataset.

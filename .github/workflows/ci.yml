@@ -48,3 +48,23 @@ jobs:
       # one is how the second suite silently stops being run.
       - name: Tools — test suites
         run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+  # What the zero-dependency suite cannot see (core#145): the page as a browser
+  # renders and prints it. Its own job, so the gate above stays hermetic.
+  rendered:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright, Chromium and pdftotext
+        run: |
+          npm install --no-save --no-package-lock --prefix tools playwright@1.63.0
+          tools/node_modules/.bin/playwright install --with-deps chromium
+          sudo apt-get install -y poppler-utils
+
+      - name: Rendered pages and PDFs
+        run: node --test tools/rendered.test.js

@@ -191,6 +191,11 @@ byte-identical to a build without the feature. Shapes are shown in
 Print baseline: `src/styles.css` ships an `@media print` block (nav/chips
 hidden, figures `break-inside: avoid`, the subway SVG scaled to page width) —
 extend it when adding a new visualization.
+Print is a reading of its own, not the screen on paper (core#145): a closed
+`<details>` prints its content, a storylines table wider than the page prints as
+stacked blocks, the ribbon prints with each lane named on its row, and an
+instruction ("Select a decade…") goes in a `.screen-only` span so that it is not
+printed. Use that class for any site-specific "read more" or "hover" text.
 
 ## Thread lanes (optional, off by default — schema only; renderer pending, core#23)
 

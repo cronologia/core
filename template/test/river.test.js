@@ -74,7 +74,16 @@ test('an event sits on every lane it belongs to; labels are verbatim', () => {
   const html = renderRiver(EVENTS, THREADS, new Map([[REF, 1]]), UI.en);
   assert.match(html, /data-lanes="a b"[\s\S]*?<i class="rv-l0" style="--k:0"><\/i><i class="rv-l1" style="--k:1"><\/i>/);
   assert.match(html, />Lane A \(attributed, not adopted\)<\/label>/);
-  assert.equal((html.match(/class="rv-tick /g) || []).length, 5, 'one tick per event per lane');
+  const [screen, print] = html.split('rv-ribbon-print');
+  assert.equal((screen.match(/class="rv-tick /g) || []).length, 5, 'one tick per event per lane');
+  // The print form (core#145) names each row, since paper hides the chips.
+  assert.match(print, /<text class="rv-name"[^>]*>Lane A \(attributed, not adopted\)<\/text>/);
+  assert.equal((print.match(/class="rv-tick /g) || []).length, 5);
+});
+
+test('without lanes there is no print form: one row needs no name', () => {
+  const plain = EVENTS.map(({ threads, ...e }) => e);
+  assert.doesNotMatch(renderRiver(plain, undefined, new Map([[REF, 1]]), UI.en), /rv-ribbon-print|rv-name/);
 });
 
 test('gaps are the shared decadeColumns breaks, with the same label', () => {

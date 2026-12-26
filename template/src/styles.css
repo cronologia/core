@@ -769,7 +769,36 @@ sup.cite a[aria-expanded] { text-decoration: underline; }
   h2, h3 { break-after: avoid; page-break-after: avoid; }
   .notice, ol.references li, .rv-claims { break-inside: avoid; page-break-inside: avoid; }
   .rv-empty, .rv-status { display: none; }
+  /* Nothing on paper can be opened: a closed disclosure prints its content.
+     Setting display on the content is not enough, because Chromium hides it
+     with content-visibility on the ::details-content slot (core#145). */
+  details::details-content { content-visibility: visible !important; block-size: auto !important; }
+  /* A long label must not squeeze the facts into a sliver on a narrow page. */
+  .facts { grid-template-columns: fit-content(11rem) 1fr; }
+  /* Nor can anything be hovered, selected or filtered. */
+  .screen-only, .lang-switch, .ptl-caption, .rv-win { display: none; }
+  .rv-tick.rv-off { opacity: 1; }
+  .rv-gap[hidden] { display: list-item; }
+  /* The ribbon with its lane names replaces the one the chips explained. */
+  .rv-lanes svg.rv-ribbon { display: none; }
+  .rv-lanes svg.rv-ribbon-print { display: block; max-height: none; }
+  /* A wide branch timeline is scaled down to the page; its text is scaled up
+     to stay readable (see renderBranchTimeline). */
+  .branch-timeline-svg .bt-label { font-size: var(--bt-fs, 13px); transform: translateX(var(--bt-dx, 0)); }
+  .branch-timeline-svg .bt-tick text { font-size: var(--bt-fs, 12px); }
+  /* A storylines table too wide for the page prints as stacked blocks. */
+  figure.sw-wide { break-inside: auto; page-break-inside: auto; }
+  .sw-wide .viz-scroll { display: none; }
+  .sw-wide .sw-print { display: block; }
 }
+@media not print { .sw-print, svg.rv-ribbon-print { display: none; } }
+.sw-print table.sw-grid { margin: 0 0 .6rem; table-layout: fixed; break-inside: avoid; page-break-inside: avoid; }
+.sw-print table.sw-grid tr > :first-child { width: 9rem; min-width: 0; text-align: left; background: none; }
+.sw-print .sw-cell a { padding: .2rem 0; }
+.sw-print th.sw-break-named { background: none; width: auto; font-size: .62rem; font-weight: 400; line-height: 1.25; }
+.rv-ribbon-print .rv-name { font-size: 18px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.rv-ribbon-print .rv-axis { font-size: 17px; }
+.rv-ribbon-print .rv-hl { font-size: 17px; }
 
 /* ---------------------------------------------------------------------------
    Dark mode (core#113): follows the reader's system setting; the light page

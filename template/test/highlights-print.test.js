@@ -51,3 +51,12 @@ test('on paper, references print their addresses and headings never end a page',
   assert.match(block, /ol\.references a\.archive-link::after \{\s*content: " <" attr\(href\) ">"/);
   assert.match(block, /h2, h3 \{ break-after: avoid/);
 });
+
+test('on paper, a closed disclosure prints its content (core#145)', () => {
+  // display alone does not: Chromium hides it on the ::details-content slot.
+  // core's tools/rendered.test.js prints a page and reads the PDF; this guards
+  // the rule in each site's own copy of the stylesheet.
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
+  const block = css.slice(css.indexOf('Print (core#3)'));
+  assert.match(block, /details::details-content \{ content-visibility: visible !important; block-size: auto !important; \}/);
+});
