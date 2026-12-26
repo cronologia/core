@@ -510,14 +510,21 @@ function readPdf(buf) {
  */
 function print(book, htmlFile, pdfFile, chromium) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'book-'));
-  let pages = {}; let blanks = new Set();
+  let pages = {}; let blanks = new Set(); let unsandboxed = [];
   try {
     for (let pass = 1; pass <= MAX_PASSES; pass += 1) {
       fs.writeFileSync(htmlFile, book.render(pages, blanks));
       fs.rmSync(pdfFile, { force: true });
-      const r = spawnSync(chromium, ['--headless', '--disable-gpu', ...(process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : []),
+      const run = () => spawnSync(chromium, ['--headless', '--disable-gpu', ...unsandboxed,
         `--user-data-dir=${profile}`, '--no-pdf-header-footer', '--generate-pdf-document-outline', `--print-to-pdf=${pdfFile}`, pathToFileURL(htmlFile).href], { encoding: 'utf8', timeout: 120000 });
-      if (!fs.existsSync(pdfFile)) throw new Error(`Chromium wrote no PDF (${chromium}): ${r.error ? r.error.message : (r.stderr || '').slice(-500)}`);
+      let r = run();
+      // Root, and Ubuntu's CI runners, cannot have Chromium's sandbox. The page is
+      // our own text and runs no script, so it prints without one there.
+      if (!fs.existsSync(pdfFile) && !unsandboxed.length && /no usable sandbox|without --no-sandbox/i.test(r.stderr || '')) {
+        unsandboxed = ['--no-sandbox'];
+        r = run();
+      }
+      if (!fs.existsSync(pdfFile)) throw new Error(`Chromium wrote no PDF (${chromium}): ${r.error ? r.error.message : (r.stderr || '').trim().slice(0, 500)}`);
       const pdf = readPdf(fs.readFileSync(pdfFile));
       const lost = book.anchors.filter((a) => !pdf.at[a]);
       if (lost.length) throw new Error(`the PDF does not say where these are: ${lost.slice(0, 5).join(', ')}`);
