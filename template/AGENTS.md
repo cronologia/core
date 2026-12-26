@@ -249,11 +249,14 @@ Two optional fields on an event, both shown by the river layout:
   in the reference list; the third marks the title's language.
 - **`references[].evidence`** — 3 to 200 characters copied from the cited page.
   The weekly link check reports a page that loads without them, and tests the
-  archived copy too. Start with the references we quote. It is not printed.
+  archived copy too. It cannot read a PDF, so leave the field off one. Start with
+  the references we quote. It is not printed.
 - **`asOf`** (YYYY-MM-DD) — the day a statement about the present was last
   checked. Allowed on facts, events, figures, organizations, disambiguation
   items, ladder rungs and lineage nodes; the page prints "as of 26 December 2026".
   After six months the validator warns and the link check lists it. Neither fails.
+  A section of this site's own that prints `renderAsOf` adds its path to
+  `AS_OF_PRINTED` in `scripts/validate-data.js`; anywhere else the field is refused.
 
 Print baseline: `src/styles.css` ships an `@media print` block (nav/chips
 hidden, figures `break-inside: avoid`, the subway SVG scaled to page width) —
@@ -350,7 +353,9 @@ AND has no snapshot** is marked `priorityArchive` — top of the queue for
 - **"Loads, phrase missing" is not "dead".** A reference with an `evidence` phrase
   is read in full and compared as a reader sees it (tags, case, quotation marks
   and spacing ignored). The page may have been rewritten, may need JavaScript or
-  may show a robot check, so open it before editing. A PDF is not read.
+  may show a robot check, so open it before editing. A
+  page that could not be read is listed as "Phrase not checked", and keeps the issue
+  open: it is not a pass.
 - **It never edits `data/chronology.json`.** Fixing rot (correct the URL, or
   archive it) is a human decision.
 - `.github/workflows/link-health.yml` runs it weekly on GitHub runners

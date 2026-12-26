@@ -8,7 +8,7 @@ const {
   deriveUserAgent, headerSafe, extractTitle, decodeEntities, titleTokens, titleSimilarity,
   looksLikeNotFound, isSoftRedirect, classifyStatus, parseWaybackAvailable,
   isPriorityArchive, summarize, toMarkdown,
-  hasEvidence, charsetOf, rawSnapshotUrl, checkReference,
+  pageText, hasEvidence, charsetOf, rawSnapshotUrl, checkReference, collectReferences,
 } = require('../scripts/check-links.js');
 
 // ---- User-Agent ------------------------------------------------------------
@@ -178,23 +178,71 @@ test('a page that answers without the phrase is its own category, and the stored
     if (url.includes('id_/')) return new Response('<title>Login</title>');
     return new Response(opts.method === 'HEAD' ? null : Buffer.from('<p>A pedra j\xe1 n\xe3o est\xe1</p>', 'latin1'), { headers: { 'content-type': 'text/html; charset=iso-8859-1' } });
   });
-  const ref = { id: 'r', url: 'https://page.org/', title: 'T', evidence: 'já não está' };
+  const [ref] = collectReferences({ references: [{ id: 'r', url: 'https://page.org/', title: 'T', evidence: 'já não está' }] });
   const r = await checkReference(ref, 'ua', stored);
-  assert.deepEqual([r.verdict, r.evidence, r.snapshotEvidence], ['ok', 'found', 'missing']);
+  assert.equal(r.verdict, 'ok');
+  assert.deepEqual(r.evidence, [{ id: 'r', phrase: 'já não está', live: 'found', copy: 'missing' }]);
   assert.ok(asked.includes('https://web.archive.org/web/20260101000000id_/https://page.org/'), 'the copy the site publishes');
   const stale = [{ at: 'figures[0]', asOf: '2026-01-01', text: 'Ana' }];
   const summary = summarize([r], stale);
-  assert.deepEqual([summary.dead, summary.phraseMissing, summary.stale, summary.flagged], [0, 1, 1, 2]);
+  assert.deepEqual([summary.dead, summary.phraseMissing, summary.phraseUnread, summary.stale, summary.flagged], [0, 1, 0, 1, 2]);
   const md = toMarkdown({ project: 'P', checkedAt: 'x', summary, results: [r], stale });
   assert.match(md, /## 📄 Loads, phrase missing[\s\S]*live page: found · \[archived copy\]\(.*\): \*\*missing\*\*/);
   assert.match(md, /`figures\[0\]` Ana \(as of 2026-01-01\)/);
   assert.doesNotMatch(md, /resolved cleanly/);
 });
 
-test('a phrase that cannot be looked for is never reported missing', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url) => (url.includes('archive.org') ? new Response('{}')
-    : new Response('%PDF', { headers: { 'content-type': 'application/pdf' } })));
-  const r = await checkReference({ id: 'r', url: 'https://page.org/a.pdf', title: 'T', evidence: 'words' }, 'ua');
-  assert.deepEqual([r.evidence, r.snapshotEvidence], ['unchecked', null]);
-  assert.equal(summarize([r]).phraseMissing, 0);
+/** Look for one phrase in one simulated answer. */
+async function look(t, body, contentType, evidence) {
+  t.mock.method(globalThis, 'fetch', async (url, opts = {}) => (url.includes('archive.org') ? new Response('{}')
+    : new Response(opts.method === 'HEAD' ? null : body, { headers: { 'content-type': contentType } })));
+  const [ref] = collectReferences({ references: [{ id: 'r', url: 'https://page.org/a', title: 'T', evidence }] });
+  return checkReference(ref, 'ua');
+}
+
+test('a phrase that cannot be looked for is reported as not checked, never as missing or all clear', async (t) => {
+  const pdf = await look(t, '%PDF', 'application/pdf', 'words');
+  assert.deepEqual(pdf.evidence, [{ id: 'r', phrase: 'words', live: 'unchecked', copy: null }]);
+  const summary = summarize([pdf]);
+  assert.deepEqual([summary.phraseMissing, summary.phraseUnread, summary.dead, summary.flagged], [0, 1, 0, 1]);
+  const md = toMarkdown({ project: 'P', checkedAt: 'x', summary, results: [pdf] });
+  assert.match(md, /## 📄 Phrase not checked[\s\S]*live page: could not be read/);
+  assert.doesNotMatch(md, /resolved cleanly|phrase missing/);
+  assert.equal(summarize([{ ...pdf, verdict: 'dead' }]).flagged, 1, 'a dead page is reported once');
+});
+
+test('a page in a character set we cannot read is not checked; plain text is compared as it is', async (t) => {
+  const odd = await look(t, Buffer.from('j\xe1 chegou', 'latin1'), 'text/html; charset=x-unknown', 'já chegou');
+  assert.equal(odd.evidence[0].live, 'unchecked');
+  t.mock.restoreAll();
+  for (const words of ['a < b > c', 'a &lt; b &gt; c']) {
+    const plain = await look(t, `if ${words} then`, 'text/plain', words);
+    assert.equal(plain.evidence[0].live, 'found', words);
+    t.mock.restoreAll();
+  }
+});
+
+test('references that share an address share the request and keep their own phrases', async (t) => {
+  const url = 'https://page.org/';
+  const refs = collectReferences({ references: [{ id: 'a', url }, { id: 'b', url, evidence: 'one' }, { id: 'c', url, evidence: 'two' }] });
+  assert.equal(refs.length, 1);
+  let reads = 0;
+  t.mock.method(globalThis, 'fetch', async (u, opts = {}) => {
+    if (u.includes('archive.org')) return new Response('{}');
+    if (opts.method !== 'HEAD') reads += 1;
+    return new Response(opts.method === 'HEAD' ? null : '<p>one</p>', { headers: { 'content-type': 'text/html' } });
+  });
+  const r = await checkReference(refs[0], 'ua');
+  assert.deepEqual(r.evidence.map((e) => [e.id, e.live]), [['b', 'found'], ['c', 'missing']]);
+  assert.equal(reads, 1);
+  assert.equal(summarize([r]).phraseMissing, 1);
+});
+
+test('a broken page does not stall the check', () => {
+  // Each opener used to rescan the rest of the page: minutes at this size.
+  const n = 200000;
+  const start = Date.now();
+  for (const opener of ['<!--', '<script ', '<b ', '<x']) assert.ok(pageText(opener.repeat(n)).length > n, opener);
+  assert.ok(Date.now() - start < 5000, `took ${Date.now() - start} ms`);
+  assert.equal(pageText('a<!--b--><SCRIPT>c</script ><style>d<i>e</i> <> f < g'), 'a   de <> f < g');
 });

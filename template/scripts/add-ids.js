@@ -64,7 +64,8 @@ function newIds(entries, kind) {
   list.forEach((e, i) => {
     if (e.id !== undefined) return;
     const base = slug(kind === 'figures' ? e.name : e.title) || kind.slice(0, -1);
-    const year = kind === 'events' && Number.isFinite(e.year) ? `-${e.year < 0 ? `${-e.year}-bce` : e.year}` : '';
+    // A year such as 1950.5 is valid and would put a full stop in the id.
+    const year = kind === 'events' && Number.isInteger(e.year) ? `-${e.year < 0 ? `${-e.year}-bce` : e.year}` : '';
     let id = base;
     if (taken.has(id) && year) id = base + year;
     for (let n = 2; taken.has(id); n += 1) id = `${base}${year}-${n}`;

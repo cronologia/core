@@ -34,10 +34,13 @@ and Spanish pages stay byte-identical (ADR-0001).
    would confuse namesakes, so no script proposes the links.
 3. **An old `asOf` warns and never fails.** The data was right when written, and
    a failure would block unrelated work. The weekly link check lists it too.
-   `asOf` is refused where the page would not print it.
+   `asOf` is refused where the page would not print it: the validator lists the
+   exact records (`AS_OF_PRINTED`), not the sections that contain them.
 4. **A missing evidence phrase is its own category**, never "dead". A page may
    need JavaScript or show a robot check. A PDF or an error is "could not be
-   read", not "missing". The copy the site links to is tested as well.
+   read", not "missing"; it has its own section and keeps the issue open, because
+   an unread page is no all-clear. The copy the site links to is tested as well,
+   and references that share an address each keep their own phrase.
 5. **The sourcing figure counts and does not grade**, and its caption always says
    so. It is opt-in like every other renderer.
 6. **The interface speaks Brazilian Portuguese** (owner's decision, core#70).

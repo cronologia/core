@@ -2561,16 +2561,22 @@ function renderRiverRibbon(layout, t, named = false) {
         </svg>`;
 }
 
-/** First and last day of a partial ISO date, each as a fractional year. */
-function dateSpan(value) {
-  const [y, m, d] = parseDate(value);
-  const at = (mo, day) => y + (Date.UTC(2000, mo - 1, day) - Date.UTC(2000, 0, 1)) / 86400000 / 366;
-  return [at(m || 1, d || 1), at(m || 12, d || new Date(Date.UTC(2000, m || 12, 0)).getUTCDate())];
+/** A calendar day as a count of days. Day 0 is the last day of the month before. */
+function dayNumber(year, month, day) {
+  // setUTCFullYear, because Date.UTC reads the years 0-99 as 1900-1999.
+  // There is no year 0: 1 BCE (-1) is the year before 1.
+  return new Date(0).setUTCFullYear(year < 0 ? year + 1 : year, month - 1, day) / 86400000;
 }
 
-/** First and last day a date claim covers, as fractional years. */
+/** First and last day of a partial ISO date, each as a count of days. */
+function dateSpan(value) {
+  const [y, m, d] = parseDate(value);
+  return [dayNumber(y, m || 1, d || 1), d ? dayNumber(y, m, d) : dayNumber(y, (m || 12) + 1, 0)];
+}
+
+/** First and last day a date claim covers, as counts of days. */
 function claimSpan(c) {
-  const whole = (y) => [y, y + 365 / 366];
+  const whole = (y) => [dayNumber(y, 1, 1), dayNumber(y, 12, 31)];
   const start = c.date ? dateSpan(c.date) : whole(c.year);
   const end = c.toDate ? dateSpan(c.toDate) : Number.isFinite(c.to) ? whole(c.to) : start;
   return [start[0], end[1]];

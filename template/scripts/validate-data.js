@@ -404,19 +404,25 @@ if (d.approvalLadder !== undefined) {
 // The date a statement about the present was last true. Its place is wherever
 // the page prints it; anywhere else the reader would never see it. An old one
 // is a WARNING: failing would block unrelated work on a site.
+// A site whose own section prints `renderAsOf` adds that section's path here.
+const AS_OF_PRINTED = [
+  /^(facts|events|figures|organizations)\[\d+\]$/,
+  /^disambiguation\.items\[\d+\]$/,
+  /^approvalLadder\.stages\[\d+\]$/,
+  /^(lineage|episcopalLineage)\.trees\[\d+\]\.root(\.children\[\d+\])*$/,
+];
 (function checkAsOf() {
-  const silent = ['meta', 'references', 'branchTimeline', 'numbersChart', 'map', 'catalogue', 'chronologySpine', 'placesMap', 'sourcing'];
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // every time zone's today
-  const walk = (node, at, top) => {
+  const walk = (node, at) => {
     if (!node || typeof node !== 'object') return;
     if (!isArr(node) && node.asOf !== undefined) {
-      if (silent.includes(top)) err(`${at}.asOf is not printed there; use it on a fact, event, figure, organization, disambiguation item, ladder rung or lineage node`);
+      if (!AS_OF_PRINTED.some((re) => re.test(at))) err(`${at ? `${at}.` : ''}asOf is not printed there; use it on a fact, event, figure, organization, disambiguation item, ladder rung or lineage node`);
       if (!isDay(node.asOf)) err(`${at}.asOf must be a real date, YYYY-MM-DD, got ${JSON.stringify(node.asOf)}`);
       else if (node.asOf > tomorrow) err(`${at}.asOf ${node.asOf} is in the future`);
     }
-    for (const k of Object.keys(node)) walk(node[k], isArr(node) ? `${at}[${k}]` : (at ? `${at}.${k}` : k), top || k);
+    for (const k of Object.keys(node)) walk(node[k], isArr(node) ? `${at}[${k}]` : (at ? `${at}.${k}` : k));
   };
-  walk(d, '', '');
+  walk(d, '');
   const stale = staleStatements(d);
   if (stale.length) {
     console.warn(`⚠ ${stale.length} statement(s) about the present were last checked over six months ago (the build is not blocked):\n`

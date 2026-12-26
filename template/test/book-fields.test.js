@@ -74,8 +74,8 @@ test('add-ids: short ids from the title, with the year only where two are alike'
   assert.equal(slug('First general meeting under the name of the Knights'), 'first-general-meeting-under-the-name', 'cut at a word, never on "of the"');
   assert.equal(slug("Official pilgrimages authorized — 'not… an authentication', says the Holy See"), 'official-pilgrimages-authorized', 'a long title stops at its first clause');
   assert.equal(slug('August: children detained; an apparition is reported at Valinhos'), 'august-children-detained-an-apparition', 'unless that leaves one word');
-  const ids = newIds([{ year: 1950, title: 'Congress' }, { year: -4, title: 'Congress' }, { year: -4, title: 'Congress' }, { year: 1960, title: '教' }], 'events');
-  assert.deepEqual([...ids.values()], ['congress', 'congress-4-bce', 'congress-4-bce-2', 'event']);
+  const ids = newIds([{ year: 1950, title: 'Congress' }, { year: -4, title: 'Congress' }, { year: -4, title: 'Congress' }, { year: 1960, title: '教' }, { year: 1950.5, title: 'Congress' }], 'events');
+  assert.deepEqual([...ids.values()], ['congress', 'congress-4-bce', 'congress-4-bce-2', 'event', 'congress-2']);
 });
 
 test('add-ids: adds only ids, changes no other byte, and never changes an id', () => {
@@ -129,6 +129,12 @@ test('claims about days are drawn on a scale of days, in date order', () => {
   assert.ok(html.indexOf('The diary') < html.indexOf('The newspaper'));
   assert.match(html, /<i class="rv-cr" style="left:0%;width:50%">/);
   assert.match(html, /<b style="left:100%">/);
+  const at = (from, date, to, year = 1917) => B.renderDateClaims({ year, date, dateClaims: [{ year, date: from, by: 'X', sources: [] }, { year, date: to, by: 'Y', sources: [] }] }, refs, UI.en);
+  assert.match(at('1917-02-28', '1917-03-01', '1917-03-02'), /<b style="left:50%">/, '1917 has no 29 February');
+  assert.match(at('2024-02-28', '2024-02-29', '2024-03-02', 2024), /<b style="left:33.3%">/, '2024 has');
+  assert.deepEqual(B.dateSpan('1917-02').map((n) => new Date(n * 86400000).toISOString().slice(0, 10)), ['1917-02-01', '1917-02-28']);
+  assert.equal(B.claimSpan({ year: 1 })[0] - B.claimSpan({ year: -1 })[1], 1, '1 BCE ends the day before year 1');
+  assert.equal(new Date(B.claimSpan({ year: 30 })[0] * 86400000).getUTCFullYear(), 30, 'not 1930');
   assert.doesNotMatch(B.renderDateClaims({ ...CLAIMS, date: '1917' }, refs, UI.pt), /<b /, 'a year has no place on a scale of days');
 });
 
@@ -179,6 +185,27 @@ test('an old statement is a warning, a wrong or invisible date an error', () => 
   assert.match(out, /figures\[0\]\.asOf must be a real date/);
   assert.match(out, /facts\[0\]\.asOf .* is in the future/);
   assert.match(out, /references\[0\]\.asOf is not printed there/);
+  // A date is accepted on the record that prints it, not on what contains it.
+  const asOf = day(0);
+  const sources = ['book'];
+  const tree = () => ({ note: 'n', trees: [{ title: 't', sources, root: { name: 'x', sources, asOf, children: [{ name: 'y', sources, asOf }] } }] });
+  const fine = validate((d) => {
+    d.lineage = tree();
+    d.disambiguation = { items: [{ title: 'd', text: 'e', asOf }] };
+    d.approvalLadder = { stages: [{ label: 'x', status: 'pending', sources: ['book'], asOf }] };
+  });
+  assert.equal(fine.ok, true, fine.out);
+  const wrong = validate((d) => {
+    d.asOf = asOf;
+    d.lineage = { ...tree(), asOf };
+    d.lineage.trees[0].asOf = asOf;
+    d.disambiguation = { items: [{ title: 'd', text: 'e' }], asOf };
+    d.approvalLadder = { stages: [{ label: 'x', status: 'pending', sources: ['book'] }], asOf };
+    d.events[0].dateClaims = CLAIMS.dateClaims.map((c) => ({ ...c, sources: ['book'], asOf }));
+  }).out;
+  for (const at of ['asOf', 'lineage.asOf', 'lineage.trees[0].asOf', 'disambiguation.asOf', 'approvalLadder.asOf', 'events[0].dateClaims[0].asOf']) {
+    assert.ok(wrong.includes(` ${at} is not printed there`), `${at}\n${wrong}`);
+  }
 });
 
 test('six months are counted by the calendar', () => {

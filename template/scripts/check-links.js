@@ -219,14 +219,38 @@ const NAMED = {
 };
 const MARKS = { grave: '\u0300', acute: '\u0301', circ: '\u0302', tilde: '\u0303', uml: '\u0308', ring: '\u030a', cedil: '\u0327', caron: '\u030c' };
 
+/**
+ * Replace every run from an `open` match to the next `close` with `put`. An
+ * opener that is never closed stays as it is. The obvious single expression
+ * (/<!--[\s\S]*?-->/) rescans the rest of the page for each such opener, which
+ * takes minutes on a broken page of a megabyte; this looks for each kind of
+ * closer once, and stops when there is none left.
+ */
+function replaceRuns(text, open, closeOf, put) {
+  const closers = new Map(); // closing expression -> itself, or null once none is left
+  let out = '';
+  let at = 0;
+  for (const m of text.matchAll(open)) {
+    if (m.index < at) continue; // inside the run just replaced
+    const source = closeOf(m);
+    if (!closers.has(source)) closers.set(source, new RegExp(source, 'gi'));
+    const close = closers.get(source);
+    if (!close) continue;
+    close.lastIndex = m.index + m[0].length;
+    if (!close.exec(text)) { closers.set(source, null); continue; }
+    out += text.slice(at, m.index) + put;
+    at = close.lastIndex;
+  }
+  return out + text.slice(at);
+}
+
 /** The words a reader sees in an HTML page, on one line. */
 function pageText(html) {
-  return String(html)
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-    // Inline tags may split a word ("<b>O</b>lavo"); any other tag ends one.
-    .replace(/<\/?(?:a|abbr|b|bdi|cite|em|font|i|mark|q|s|small|span|strong|sub|sup|u|wbr)\b[^>]*>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
+  let text = replaceRuns(String(html), /<!--/g, () => '-->', ' ');
+  text = replaceRuns(text, /<(script|style|template)\b/gi, (m) => `</${m[1].toLowerCase()}\\s*>`, ' ');
+  // Inline tags may split a word ("<b>O</b>lavo"); any other tag ends one.
+  text = replaceRuns(text, /<\/?(?:a|abbr|b|bdi|cite|em|font|i|mark|q|s|small|span|strong|sub|sup|u|wbr)\b/gi, () => '>', '');
+  return replaceRuns(text, /<(?=[^>])/g, () => '>', ' ')
     .replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+\d*));/gi, (whole, hex, dec, name) => {
       if (name) {
         if (Object.prototype.hasOwnProperty.call(NAMED, name)) return NAMED[name];
@@ -317,17 +341,19 @@ async function httpRequest(url, { method, range, userAgent, wantBody }) {
 }
 
 /**
- * Look for a phrase on a live page: 'found', 'missing', or 'unchecked' when the
- * answer would not be about the text (an error, a PDF, a page cut short).
+ * Read a page once and look for each phrase on it: 'found', 'missing', or
+ * 'unchecked' when the answer would not be about the text (an error, a PDF, a
+ * character set we cannot read, a page cut short). Returns one answer a phrase.
  */
-async function lookForEvidence(url, phrase, userAgent) {
+async function lookForEvidence(url, phrases, userAgent) {
+  const unchecked = phrases.map(() => 'unchecked');
   await throttle();
   try {
     const res = await fetch(url, { headers: { 'User-Agent': userAgent, Accept: '*/*' }, redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) });
     const type = res.headers.get('content-type') || '';
     if (!res.ok || !res.body || (type && !/text\/|html|xml/i.test(type))) {
       if (res.body) await res.body.cancel().catch(() => {});
-      return 'unchecked';
+      return unchecked;
     }
     const chunks = [];
     let size = 0;
@@ -341,16 +367,21 @@ async function lookForEvidence(url, phrase, userAgent) {
     const cut = size >= EVIDENCE_BYTES;
     if (cut) await reader.cancel().catch(() => {});
     const bytes = Buffer.concat(chunks);
-    let decoder;
-    try { decoder = new TextDecoder(charsetOf(type, bytes.subarray(0, 2048).toString('latin1'))); } catch { decoder = new TextDecoder(); }
-    if (hasEvidence(decoder.decode(bytes), phrase)) return 'found';
-    return cut ? 'unchecked' : 'missing';
+    // An unknown character set throws here, and so counts as unread: a guess
+    // would garble the accents and report the phrase missing.
+    const body = new TextDecoder(charsetOf(type, bytes.subarray(0, 2048).toString('latin1'))).decode(bytes);
+    // Only markup has tags to take out; in plain text "a < b > c" is the text.
+    const text = foldText(!type || /html|xml/i.test(type) ? pageText(body) : body);
+    return phrases.map((p) => (text.includes(foldText(p)) ? 'found' : cut ? 'unchecked' : 'missing'));
   } catch {
-    return 'unchecked';
+    return unchecked;
   }
 }
 
-/** Check one reference URL end-to-end. `stored` is the snapshot the page links to. */
+/**
+ * Check one reference URL end-to-end. `stored` is the snapshot the page links
+ * to; `ref.phrases` is what collectReferences gathered for this address.
+ */
 async function checkReference(ref, userAgent, stored) {
   const url = ref.url;
   const result = {
@@ -366,8 +397,7 @@ async function checkReference(ref, userAgent, stored) {
     soft404: false,
     snapshot: { exists: false, archiveUrl: null, timestamp: null },
     priorityArchive: false,
-    evidence: null, // null: the reference declares no phrase
-    snapshotEvidence: null,
+    evidence: [], // one { id, phrase, live, copy } per reference that declares a phrase
     note: '',
   };
 
@@ -422,15 +452,15 @@ async function checkReference(ref, userAgent, stored) {
     result.snapshot = { exists: true, archiveUrl: snap.archiveUrl, timestamp: snap.timestamp || null };
   }
 
-  // 4) The evidence phrase, on the page and on the copy a reader falls back on.
+  // 4) The evidence phrases, on the page and on the copy a reader falls back on.
   // The stored snapshot comes first: it is the one the site publishes.
-  if (ref.evidence) {
-    result.evidence = verdict === 'ok' ? await lookForEvidence(url, ref.evidence, userAgent) : 'unchecked';
+  if (ref.phrases && ref.phrases.length) {
+    const phrases = ref.phrases.map((p) => p.phrase);
+    const live = verdict === 'ok' ? await lookForEvidence(url, phrases, userAgent) : phrases.map(() => 'unchecked');
     const copy = (stored && stored.archiveUrl) || result.snapshot.archiveUrl;
-    if (copy) {
-      result.evidenceCopy = copy;
-      result.snapshotEvidence = await lookForEvidence(rawSnapshotUrl(copy), ref.evidence, userAgent);
-    }
+    if (copy) result.evidenceCopy = copy;
+    const kept = copy ? await lookForEvidence(rawSnapshotUrl(copy), phrases, userAgent) : phrases.map(() => null);
+    result.evidence = ref.phrases.map((p, i) => ({ ...p, live: live[i], copy: kept[i] }));
   }
 
   result.verdict = verdict;
@@ -456,20 +486,35 @@ async function lookupSnapshot(url, userAgent) {
  * ---------------------------------------------------------------------- */
 
 /** The phrase is gone from the live page, or was never in the archived copy. */
-function phraseMissing(r) {
-  return r.evidence === 'missing' || r.snapshotEvidence === 'missing';
+function phraseMissing(e) {
+  return e.live === 'missing' || e.copy === 'missing';
+}
+
+/** Every phrase looked for, beside the result of the address it was looked for at. */
+function phraseRows(results) {
+  return results.flatMap((r) => (r.evidence || []).map((e) => ({ r, e })));
+}
+
+/**
+ * Nothing is known to be missing, but a page or copy could not be read. That is
+ * no all-clear. A live page that failed is left out: it is reported as failed.
+ */
+function phraseUnread({ r, e }) {
+  return !phraseMissing(e) && ((e.live === 'unchecked' && r.verdict === 'ok') || e.copy === 'unchecked');
 }
 
 function summarize(results, stale = []) {
-  const s = { total: results.length, ok: 0, dead: 0, suspect: 0, inconclusive: 0, priorityArchive: 0, phraseMissing: 0, stale: stale.length };
+  const s = { total: results.length, ok: 0, dead: 0, suspect: 0, inconclusive: 0, priorityArchive: 0, phraseMissing: 0, phraseUnread: 0, stale: stale.length };
   for (const r of results) {
     s[r.verdict] = (s[r.verdict] || 0) + 1;
     if (r.priorityArchive) s.priorityArchive++;
-    if (phraseMissing(r)) s.phraseMissing++;
   }
+  const rows = phraseRows(results);
+  s.phraseMissing = rows.filter(({ e }) => phraseMissing(e)).length;
+  s.phraseUnread = rows.filter(phraseUnread).length;
   // The workflow opens its issue on this number, so everything a person must
   // look at counts, not only the links that failed.
-  s.flagged = s.dead + s.suspect + s.inconclusive + s.phraseMissing + s.stale;
+  s.flagged = s.dead + s.suspect + s.inconclusive + s.phraseMissing + s.phraseUnread + s.stale;
   return s;
 }
 
@@ -486,6 +531,7 @@ function toMarkdown(report) {
   lines.push(`- ❔ Inconclusive (403/429/5xx/timeout — bot-blocked or transient, NOT dead): **${s.inconclusive}**`);
   lines.push(`- 🗄️ Top-priority to archive (broken **and** no Wayback snapshot): **${s.priorityArchive}**`);
   if (s.phraseMissing) lines.push(`- 📄 Loads, but the evidence phrase is missing: **${s.phraseMissing}**`);
+  if (s.phraseUnread) lines.push(`- 📄 Evidence phrase not checked (the page could not be read): **${s.phraseUnread}**`);
   if (s.stale) lines.push(`- 📅 Statements about the present, last checked over six months ago: **${s.stale}**`);
   lines.push('');
 
@@ -505,17 +551,19 @@ function toMarkdown(report) {
   section('🗄️ Archive now (broken, no snapshot)', report.results.filter((r) => r.priorityArchive));
   section('❌ Dead', report.results.filter((r) => r.verdict === 'dead' && !r.priorityArchive));
   section('⚠️ Suspect (soft-404)', report.results.filter((r) => r.verdict === 'suspect' && !r.priorityArchive));
-  const gone = report.results.filter(phraseMissing);
-  if (gone.length) {
-    lines.push('## 📄 Loads, phrase missing', '');
-    lines.push('The address answers, but the words we rely on were not found. The page may have been rewritten, may need JavaScript, or may have shown a robot check: open it before changing anything.', '');
+  const phrases = (title, text, rows) => {
+    if (!rows.length) return;
+    lines.push(`## 📄 ${title}`, '', text, '');
     const say = { found: 'found', missing: '**missing**', unchecked: 'could not be read' };
-    for (const r of gone) {
-      const copy = r.snapshotEvidence ? `[archived copy](${r.evidenceCopy}): ${say[r.snapshotEvidence]}` : 'no archived copy';
-      lines.push(`- [${r.id || r.url}](${r.url}) · live page: ${say[r.evidence]} · ${copy}`);
+    for (const { r, e } of rows) {
+      const copy = e.copy ? `[archived copy](${r.evidenceCopy}): ${say[e.copy]}` : 'no archived copy';
+      lines.push(`- [${e.id || r.url}](${r.url}) · live page: ${say[e.live]} · ${copy}`);
     }
     lines.push('');
-  }
+  };
+  const looked = phraseRows(report.results);
+  phrases('Loads, phrase missing', 'The address answers, but the words we rely on were not found. The page may have been rewritten, may need JavaScript, or may have shown a robot check: open it before changing anything.', looked.filter(({ e }) => phraseMissing(e)));
+  phrases('Phrase not checked', 'The page or its archived copy could not be read this time, so this is neither a pass nor a failure. A timeout may clear by itself next week. This check cannot read a PDF: remove `evidence` from a reference that is one.', looked.filter(phraseUnread));
   const stale = report.stale || [];
   if (stale.length) {
     lines.push('## 📅 Check whether this is still true', '');
@@ -573,7 +621,7 @@ function collectReferences(data) {
   // Nothing here is needed by a dataset with a single list: an absent key
   // contributes nothing and the run is unchanged (ADR-0001).
   // <<< ADOPT
-  const seen = new Set();
+  const seen = new Map();
   const out = [];
   for (const arr of arrays) {
     if (!Array.isArray(arr)) continue;
@@ -581,9 +629,13 @@ function collectReferences(data) {
       // Dedupe by URL: the same source may legitimately be cited from two
       // arrays, and saving it twice wastes a Save Page Now slot against the
       // per-run cap.
-      if (!ref || !ref.url || seen.has(ref.url)) continue;
-      seen.add(ref.url);
-      out.push(ref);
+      if (!ref || !ref.url) continue;
+      if (!seen.has(ref.url)) {
+        seen.set(ref.url, { ...ref, phrases: [] });
+        out.push(seen.get(ref.url));
+      }
+      // One request serves them all, but each reference may quote its own words.
+      if (ref.evidence) seen.get(ref.url).phrases.push({ id: ref.id || null, phrase: ref.evidence });
     }
   }
   return out;
@@ -638,7 +690,7 @@ async function main() {
   const s = report.summary;
   process.stderr.write(
     `\nDone: ${s.total} checked — ${s.ok} ok, ${s.dead} dead, ${s.suspect} suspect, ` +
-    `${s.inconclusive} inconclusive, ${s.priorityArchive} to archive, ${s.phraseMissing} with the evidence phrase missing, ${s.stale} stale statement(s).\n`
+    `${s.inconclusive} inconclusive, ${s.priorityArchive} to archive, ${s.phraseMissing} evidence phrase(s) missing, ${s.phraseUnread} not checked, ${s.stale} stale statement(s).\n`
   );
   // Exit 0 even when links are flagged: the scheduled workflow decides what to
   // do with the report (open/update an issue). Only a hard error above exits 1.
@@ -656,5 +708,5 @@ module.exports = {
   deriveUserAgent, headerSafe, extractTitle, decodeEntities, titleTokens, titleSimilarity,
   looksLikeNotFound, isSoftRedirect, classifyStatus, parseWaybackAvailable,
   isPriorityArchive, summarize, toMarkdown, parseArgs,
-  pageText, foldText, hasEvidence, charsetOf, rawSnapshotUrl, phraseMissing, checkReference,
+  pageText, foldText, hasEvidence, charsetOf, rawSnapshotUrl, checkReference, collectReferences,
 };
