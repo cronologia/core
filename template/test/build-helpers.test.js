@@ -276,6 +276,19 @@ test('approval ladder: `adjacent` exists, is cited like a verdict, and is never 
   assert.ok(ladderRungs({ stages: [{ label: 'Rome — a feast', status: 'adjacent', sources: ['d'] }] }));
 });
 
+/* `outcome-unknown` (core#162). An inquiry reported closed with no result given
+ * was shown as "no verdict issued", which claims that there was none. */
+test('approval ladder: an unknown outcome is not shown as no verdict', () => {
+  const rung = { label: 'Campinas, 1928', status: 'outcome-unknown', sources: ['d'] };
+  for (const [lang, want] of [['en', 'Investigated — outcome not known'], ['es', 'Investigado — resultado desconocido'], ['pt', 'Investigado — resultado desconhecido']]) {
+    const html = renderApprovalLadder({ stages: [rung] }, NUMS, UI[lang]);
+    assert.ok(html.includes(want), lang);
+    assert.ok(!html.includes(UI[lang].ladderStatus.inconclusive), lang);
+  }
+  assert.notEqual(STATUS_GLYPH['outcome-unknown'], STATUS_GLYPH.inconclusive);
+  assert.throws(() => ladderRungs({ stages: [{ ...rung, sources: [] }] }), /no sources and no.*noDocument/s);
+});
+
 test('approval ladder: an adjacent rung renders its own class, not the favourable one', () => {
   const html = renderApprovalLadder(
     { stages: [{ label: 'Leo XIII institutes the feast', status: 'adjacent', sources: ['decree'] }] },

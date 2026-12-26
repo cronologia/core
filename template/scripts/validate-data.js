@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { glossaryMarkerIds, placeIndex, resolvePlaceString } = require('../build.js');
+const { glossaryMarkerIds, placeIndex, resolvePlaceString, parseDate, claimSpan, dateSpan, staleStatements } = require('../build.js');
 
 const ROOT = path.join(__dirname, '..');
 const FILE = 'data/chronology.json';
@@ -23,6 +23,9 @@ const errors = [];
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isArr = (v) => Array.isArray(v);
+// A real calendar date to the day; parseDate also takes YYYY and YYYY-MM.
+const isDay = (v) => (parseDate(v) || []).length === 3;
+const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function err(msg) {
   errors.push(`${FILE}: ${msg}`);
@@ -75,6 +78,11 @@ if (!isArr(d.references) || d.references.length === 0) {
     if (!isStr(r.url) || !/^https?:\/\//.test(r.url)) err(`${at}.url must be an http(s) URL`);
     if (!isStr(r.publisher)) err(`${at}.publisher missing`);
     if (!isStr(r.type)) err(`${at}.type missing`);
+    // Bibliography and evidence, all optional (core#156, core#149).
+    if (r.author !== undefined && !isStr(r.author)) err(`${at}.author must be a string, as a bibliography prints it ("Surname, Given; Surname, Given")`);
+    if (r.issued !== undefined && !parseDate(r.issued)) err(`${at}.issued must be a real date, YYYY, YYYY-MM or YYYY-MM-DD, got ${JSON.stringify(r.issued)}`);
+    if (r.lang !== undefined && !(isStr(r.lang) && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(r.lang))) err(`${at}.lang must be a language code such as "pt" or "pt-BR"`);
+    if (r.evidence !== undefined && !(isStr(r.evidence) && r.evidence.trim().length >= 3 && r.evidence.length <= 200)) err(`${at}.evidence must be a short phrase (3-200 characters) copied from the page`);
   });
 }
 
@@ -103,6 +111,23 @@ else {
   });
 }
 
+// ---- permanent ids (core#156) ----------------------------------------------
+// Optional. Once published an id is permanent: books and other sites link to
+// it. scripts/add-ids.js writes the missing ones and never changes one.
+function collectIds(key) {
+  const ids = new Set();
+  (isArr(d[key]) ? d[key] : []).forEach((x, i) => {
+    if (!x || x.id === undefined) return;
+    const at = `${key}[${i}].id`;
+    if (!isStr(x.id) || !KEBAB.test(x.id)) err(`${at} must be kebab-case, got ${JSON.stringify(x.id)}`);
+    else if (ids.has(x.id)) err(`${at} duplicated: ${x.id}`);
+    else ids.add(x.id);
+  });
+  return ids;
+}
+collectIds('events');
+const figureIds = collectIds('figures');
+
 // ---- events ---------------------------------------------------------------
 if (!isArr(d.events) || d.events.length === 0) err('events[] missing or empty');
 else {
@@ -116,6 +141,14 @@ else {
     if (ev.date !== undefined && !isStr(ev.date)) err(`${at}.date must be a string`);
     if (typeof ev.dateVerified !== 'boolean') err(`${at}.dateVerified must be boolean`);
     checkSources(at, ev.sources, true);
+    // Who took part (core#156): ids of figures[], in the form fsspx introduced.
+    if (ev.figures !== undefined) {
+      if (!isArr(ev.figures)) err(`${at}.figures must be an array of figure ids`);
+      else {
+        ev.figures.forEach((id) => { if (!figureIds.has(id)) err(`${at}.figures: no figure has the id ${JSON.stringify(id)}`); });
+        if (new Set(ev.figures).size !== ev.figures.length) err(`${at}.figures names someone twice`);
+      }
+    }
     // Key events (core#3): a short label the ribbon prints above the lanes.
     if (ev.highlight !== undefined && (!isStr(ev.highlight) || ev.highlight.length > 28)) err(`${at}.highlight must be a short label (1-28 characters)`);
     // Disputed dates (core#120): attributed claims, each with its own sources.
@@ -128,12 +161,29 @@ else {
           const ct = `${at}.dateClaims[${j}]`;
           if (!Number.isInteger(c.year) || c.year === 0) err(`${ct}.year must be a non-zero integer (1 BCE is -1)`);
           if (c.to !== undefined && (!Number.isInteger(c.to) || c.to === 0 || c.to < c.year)) err(`${ct}.to must be a non-zero integer, not before year`);
+          // Day-level claims (core#156): `date` refines `year`, `toDate` refines `to`.
+          if (c.date !== undefined && !(isStr(c.date) && c.date.length > 4 && parseDate(c.date))) err(`${ct}.date must be a real date, YYYY-MM or YYYY-MM-DD`);
+          else if (c.date !== undefined && parseDate(c.date)[0] !== c.year) err(`${ct}.date ${c.date} is not in its year ${c.year}`);
+          if (c.toDate !== undefined) {
+            if (!(isStr(c.toDate) && c.toDate.length > 4 && parseDate(c.toDate))) err(`${ct}.toDate must be a real date, YYYY-MM or YYYY-MM-DD`);
+            else if (c.date === undefined) err(`${ct}.toDate needs a date to start from`);
+            else if (parseDate(c.toDate)[0] !== (c.to === undefined ? c.year : c.to)) err(`${ct}.toDate ${c.toDate} is not in the year the claim ends`);
+            else if (parseDate(c.date) && dateSpan(c.toDate)[1] < dateSpan(c.date)[0]) err(`${ct}.toDate is before its date`);
+          }
           if (!isStr(c.by)) err(`${ct}.by missing: say who dates it this way (attribute, don't assert)`);
           checkSources(ct, c.sources, true);
         });
         const lo = Math.min(...ev.dateClaims.map((c) => c.year));
         const hi = Math.max(...ev.dateClaims.map((c) => (Number.isInteger(c.to) ? c.to : c.year)));
         if (isNum(ev.year) && (ev.year < lo || ev.year > hi)) err(`${at}.year ${ev.year} lies outside its dateClaims (${lo}..${hi}); place the event on a claimed date`);
+        // The same rule to the day, where the claims and the event go that far.
+        const dated = ev.dateClaims.some((c) => c.date !== undefined);
+        const sound = ev.dateClaims.every((c) => [c.date, c.toDate].every((x) => x === undefined || parseDate(x)));
+        if (dated && sound && isDay(ev.date)) {
+          const spans = ev.dateClaims.map(claimSpan);
+          const [own] = dateSpan(ev.date);
+          if (own < Math.min(...spans.map((x) => x[0])) || own > Math.max(...spans.map((x) => x[1]))) err(`${at}.date ${ev.date} lies outside its dateClaims; place the event on a claimed date`);
+        }
       }
     }
   });
@@ -348,6 +398,47 @@ if (d.numbersChart !== undefined) {
 if (d.approvalLadder !== undefined) {
   const { ladderRungs } = require('../build.js');
   try { ladderRungs(d.approvalLadder); } catch (e) { err(e.message); }
+}
+
+// ---- asOf (present-tense statements; core#148) ------------------------------
+// The date a statement about the present was last true. Its place is wherever
+// the page prints it; anywhere else the reader would never see it. An old one
+// is a WARNING: failing would block unrelated work on a site.
+// A site whose own section prints `renderAsOf` adds that section's path here.
+const AS_OF_PRINTED = [
+  /^(facts|events|figures|organizations)\[\d+\]$/,
+  /^disambiguation\.items\[\d+\]$/,
+  /^approvalLadder\.stages\[\d+\]$/,
+  /^(lineage|episcopalLineage)\.trees\[\d+\]\.root(\.children\[\d+\])*$/,
+];
+(function checkAsOf() {
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // every time zone's today
+  const walk = (node, at) => {
+    if (!node || typeof node !== 'object') return;
+    if (!isArr(node) && node.asOf !== undefined) {
+      if (!AS_OF_PRINTED.some((re) => re.test(at))) err(`${at ? `${at}.` : ''}asOf is not printed there; use it on a fact, event, figure, organization, disambiguation item, ladder rung or lineage node`);
+      if (!isDay(node.asOf)) err(`${at}.asOf must be a real date, YYYY-MM-DD, got ${JSON.stringify(node.asOf)}`);
+      else if (node.asOf > tomorrow) err(`${at}.asOf ${node.asOf} is in the future`);
+    }
+    for (const k of Object.keys(node)) walk(node[k], isArr(node) ? `${at}[${k}]` : (at ? `${at}.${k}` : k));
+  };
+  walk(d, '');
+  const stale = staleStatements(d);
+  if (stale.length) {
+    console.warn(`⚠ ${stale.length} statement(s) about the present were last checked over six months ago (the build is not blocked):\n`
+      + stale.map((x) => `  - ${x.at} "${x.text}" (as of ${x.asOf})`).join('\n')
+      + '\n  Check each at its source, then correct it or bring asOf up to date.');
+  }
+})();
+
+// ---- sourcing (how well each period is sourced; core#158) --------------------
+if (d.sourcing !== undefined) {
+  if (d.sourcing === null || typeof d.sourcing !== 'object' || isArr(d.sourcing)) err('sourcing must be an object ({} is enough)');
+  else {
+    for (const k of ['heading', 'navLabel', 'note']) {
+      if (d.sourcing[k] !== undefined && !isStr(d.sourcing[k])) err(`sourcing.${k} must be a string`);
+    }
+  }
 }
 
 // ---- chronologySpine (events per decade) ------------------------------------

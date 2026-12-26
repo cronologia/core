@@ -69,7 +69,7 @@ tools/       Agent-side analysis tooling + the project instantiator.
                                  rather than guess. yt-transcript.sh fetches
                                  what it detects and treats its LANG argument
                                  as an assertion (exit 2 on mismatch).
-adr/         Why core is built this way (ADR-0001..0009).
+adr/         Why core is built this way (ADR-0001..0010).
 ```
 
 ## The line that matters: Node vs Python

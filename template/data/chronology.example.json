@@ -97,6 +97,7 @@
   ],
   "events": [
     {
+      "id": "example-event",
       "year": 1970,
       "date": "1970-01-01",
       "dateVerified": true,
@@ -109,9 +110,13 @@
       ],
       "sources": [
         "example-ref"
+      ],
+      "figures": [
+        "example-person"
       ]
     },
     {
+      "id": "example-disputed-event",
       "year": 1980,
       "date": "1980",
       "dateVerified": false,
@@ -129,7 +134,9 @@
         },
         {
           "year": 1980,
+          "date": "1980-03",
           "to": 1981,
+          "toDate": "1981-02-10",
           "by": "<who gives a range — `to` closes it>",
           "sources": [
             "example-survey"
@@ -147,13 +154,15 @@
   ],
   "figures": [
     {
+      "id": "example-person",
       "name": "<name>",
       "role": "<role, neutrally described; attribute any contested characterization>",
-      "dates": "1900–1990",
+      "dates": "b. 1950",
       "country": "<country>",
       "sources": [
         "example-ref"
-      ]
+      ],
+      "asOf": "2026-01-01"
     }
   ],
   "organizations": [
@@ -378,13 +387,20 @@
       }
     ]
   },
+  "sourcing": {
+    "navLabel": "About the data"
+  },
   "references": [
     {
       "id": "example-ref",
       "title": "<title>",
       "url": "https://example.org",
       "publisher": "<publisher (perspective label if not obvious)>",
-      "type": "encyclopedia"
+      "type": "encyclopedia",
+      "author": "<Surname, Given>",
+      "issued": "2001-05",
+      "lang": "en",
+      "evidence": "<a few words copied from the page>"
     },
     {
       "id": "example-survey",

@@ -24,6 +24,7 @@ src/river.js             Time-river filters, find box and reading window (copied
 src/latam.svg            VENDORED Latin America base map (Natural Earth, public domain) — used by the `map` tier renderer; regenerate with scripts/gen-latam-svg.js (dev-only, needs npm)
 src/world-land.json      COMMITTED world basemap for the placesMap renderer (Natural Earth 1:110m, public domain; see its _meta) — only needed when placesMap is declared
 scripts/validate-data.js Schema check (runs in CI before the build) — also fails on unknown glossary [[term-id]] links
+scripts/add-ids.js       Gives events and people permanent ids; fills gaps, never changes one (run by hand; --dry-run to look first)
 scripts/archive-refs.js  Wayback preservation: snapshot lookup + Save Page Now for references[] -> data/archives.json
 scripts/check-links.js   Link-health checker (out-of-band/CI): HEAD/ranged-GET status + soft-404 heuristic + Wayback lookup for references[]; JSON + Markdown report. Never edits data.
 scripts/sync-glossary-terms.js  Refresh data/glossary-terms.json from cronologia/glossary (out-of-band; needs network)
@@ -58,6 +59,9 @@ to the visitor's locale. See `adrs/0001-multilingual.md` and `cronologia/core#9`
   optional convenience — not required.) Keep them fresh when English changes.
 - Localization is **data-level** (a key-based walk in `build.js`), so every
   renderer — chronology, genealogy, charts, glossary links — is covered.
+- **The interface is in Brazilian Portuguese** (core#70): registro, fato, equipe.
+- **`figures[].dates`** is translated when it holds a letter ("b. 1973"); a plain
+  range such as "1894–1971" needs no entry.
 - **Never translated:** reference titles/publishers, proper names, URLs, dates, ids.
 - **Subtrees where the general rule misfires get their own allowlist.**
   `TRANSLATABLE_KEYS` decides the dataset at large; `SUBTREE_TRANSLATABLE` in
@@ -101,9 +105,11 @@ byte-identical to a build without the feature. Shapes are shown in
      Different judgments about different objects — one badge would have to
      misreport one of them.
   2. **`status` is a closed enum** and an unknown value fails the build:
-     `favourable`, `negative`, `inconclusive`, `reported-undocumented`,
-     `not-found`, `not-reached`, `pending`. Note the last three are three
-     different things. `reported-undocumented` is "a ruling is claimed, no
+     `favourable`, `negative`, `inconclusive`, `outcome-unknown`,
+     `reported-undocumented`, `not-found`, `not-reached`, `pending`, `adjacent`.
+     `inconclusive` says that no verdict was issued; `outcome-unknown` says that
+     the inquiry was closed and nobody reports its result (core#162). Three more
+     are easily confused. `reported-undocumented` is "a ruling is claimed, no
      document located" (Cimbres, Campinas); `not-found` is "we searched and
      found no sign this step happened"; `not-reached` is "the case demonstrably
      did not go here" (Lourdes never needed Rome). Collapsing them lets an
@@ -207,6 +213,14 @@ byte-identical to a build without the feature. Shapes are shown in
   swimlanes table still renders where declared: it carries the lanes' note and
   bases.
 
+- **`sourcing`** — how well each decade is sourced (`renderSourcing`, core#158):
+  every event in one of four columns (two or more kinds of source, several of one
+  kind, one source, encyclopedias only), counted from its `sources` and their
+  `type`. `{}` is enough; `heading`, `navLabel`, `note` and `collapseAfter` are
+  optional. It stands under "About the data", before the references. The caption
+  always says that it counts sources and does not grade them. Black and white by
+  design: every number is printed, the bars repeat them.
+
 Two optional fields on an event, both shown by the river layout:
 
 - **`events[].highlight`** — a short label (28 characters at most) for a key
@@ -216,8 +230,33 @@ Two optional fields on an event, both shown by the river layout:
   `{ year, to?, by, sources }`, each saying who dates it so and citing them.
   Drawn as a small scale over the attributed list, in date order, with none
   marked as preferred. The event's own `year` must lie inside the claimed range.
-  Whole years only. Use `dateNote` for prose about a date, and this when there
+  Where the dispute is about days, add `date` beside `year` (and `toDate` beside
+  `to`), as YYYY-MM or YYYY-MM-DD: the scale is then in days, and an event with a
+  full `date` must fall inside the claims. Use `dateNote` for prose about a date, and this when there
   are rival answers.
+
+## Fields for books and for claims that age (optional; core ADR-0010)
+
+- **`events[].id`**, **`figures[].id`** — permanent kebab-case ids. Books and
+  other sites link to them, so a published id never changes, even when the title
+  does. `node scripts/add-ids.js` writes the missing ones. An event with an id
+  gets the anchor `#event-<id>`.
+- **`events[].figures`** — ids of the people in `figures[]` who took part. Linked
+  by hand: names alone confuse people.
+- **`references[].author`** ("Surname, Given; Surname, Given"),
+  **`references[].issued`** (YYYY, YYYY-MM or YYYY-MM-DD) and
+  **`references[].lang`** ("pt", "pt-BR") — the bibliography. The first two print
+  in the reference list; the third marks the title's language.
+- **`references[].evidence`** — 3 to 200 characters copied from the cited page.
+  The weekly link check reports a page that loads without them, and tests the
+  archived copy too. It cannot read a PDF, so leave the field off one. Start with
+  the references we quote. It is not printed.
+- **`asOf`** (YYYY-MM-DD) — the day a statement about the present was last
+  checked. Allowed on facts, events, figures, organizations, disambiguation
+  items, ladder rungs and lineage nodes; the page prints "as of 26 December 2026".
+  After six months the validator warns and the link check lists it. Neither fails.
+  A section of this site's own that prints `renderAsOf` adds its path to
+  `AS_OF_PRINTED` in `scripts/validate-data.js`; anywhere else the field is refused.
 
 Print baseline: `src/styles.css` ships an `@media print` block (nav/chips
 hidden, figures `break-inside: avoid`, the subway SVG scaled to page width) —
@@ -311,6 +350,12 @@ AND has no snapshot** is marked `priorityArchive` — top of the queue for
   User-Agent that names the project, bounded per-request timeout. `403`/`429`
   (and `5xx`/timeouts) are **INCONCLUSIVE, never "dead"** — many publishers
   block bots or HEAD; only real `4xx` (404/410/451…) count as dead.
+- **"Loads, phrase missing" is not "dead".** A reference with an `evidence` phrase
+  is read in full and compared as a reader sees it (tags, case, quotation marks
+  and spacing ignored). The page may have been rewritten, may need JavaScript or
+  may show a robot check, so open it before editing. A
+  page that could not be read is listed as "Phrase not checked", and keeps the issue
+  open: it is not a pass.
 - **It never edits `data/chronology.json`.** Fixing rot (correct the URL, or
   archive it) is a human decision.
 - `.github/workflows/link-health.yml` runs it weekly on GitHub runners

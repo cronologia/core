@@ -31,7 +31,7 @@ family — who consumes what, and the standing project boundaries), and
 - [`adr/0007-approval-is-an-act-about-an-object.md`](adr/0007-approval-is-an-act-about-an-object.md)
   — an approval-ladder rung records one authority's act about one object at one
   date; a coronation, a feast or a basilica is never promoted into a finding
-  about an apparition. The Church's own rule (DDF norms, 17 May 2024, art. 23),
+  about an apparition. The Church's own rule (DDF norms, 17 May 2024, no. 23 of Part I),
   and the four papal "approvals" that turned out to be something else.
 - [`adr/0008-shared-logic-is-imported-not-mirrored.md`](adr/0008-shared-logic-is-imported-not-mirrored.md)
   — where two call sites must agree on a rule, one owns it and the other
@@ -42,6 +42,9 @@ family — who consumes what, and the standing project boundaries), and
   — merged, built and served are three claims, each with its own success
   signal; the only proof work shipped is fetching the page and matching the
   change.
+- [`adr/0010-permanent-ids-and-dated-claims.md`](adr/0010-permanent-ids-and-dated-claims.md)
+  — what a book needs from the data: ids that never change, people linked by
+  hand, bibliography, and claims that carry their date and their evidence.
 
 ```
 template/   Skeleton for a new chronology project: zero-dependency compiler,

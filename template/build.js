@@ -93,6 +93,8 @@ const TRANSLATABLE_KEYS = new Set([
 ]);
 
 // Interface strings the compiler emits itself (everything not sourced from data).
+// `pt` is BRAZILIAN Portuguese, by the owner's decision (core#70): registro, not
+// registo; fato, not facto. test/portuguese.test.js holds the table to it.
 const UI = {
   en: {
     about: 'About', chronology: 'Chronology', figures: 'Key figures',
@@ -187,6 +189,17 @@ const UI = {
       video: 'video', index: 'index', book: 'book', report: 'report', legal: 'legal',
       testimony: 'testimony', analysis: 'analysis',
     },
+    // Dates written out (formatDate): "26 December 2026".
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    dateDay: (d, m, y) => `${d} ${m} ${y}`, dateMonth: (m, y) => `${m} ${y}`,
+    // A present-tense statement says when it was true (core#148).
+    asOf: (date) => `as of ${date}`,
+    srcHeading: 'About the data', srcNav: 'About the data',
+    srcIntro: 'How many sources each period rests on. An event counts once, in the column that describes the references cited for it.',
+    srcDecade: 'Decade',
+    srcKinds: { kinds: 'Two or more kinds', several: 'Several of one kind', single: 'One source', encyclopedia: 'Encyclopedias only' },
+    srcTotal: 'All events',
+    srcCaption: (n) => `${n} events. This counts sources and does not grade them: one decree can outweigh five articles. A “kind” is the type given in the reference list, such as book, archive or press.`,
     ladderHeading: 'How far the case went',
     ladderIntro: 'Each step is a separate judgment by a different authority. The page records what each one did and when, citing the act; it does not add them up into a verdict.',
     ladderCaption: 'One rung per authority. "No ruling found" is a statement about the evidence, not about the case.',
@@ -194,6 +207,7 @@ const UI = {
       favourable: 'Investigated — concluded in favour',
       negative: 'Investigated — concluded against',
       inconclusive: 'Investigated — no verdict issued',
+      'outcome-unknown': 'Investigated — outcome not known',
       'reported-undocumented': 'A ruling is reported; no document located',
       'not-found': 'No record found that this step took place',
       'not-reached': 'The case did not reach this step',
@@ -280,6 +294,15 @@ const UI = {
       video: 'video', index: 'índice', book: 'libro', report: 'informe', legal: 'jurídico',
       testimony: 'testimonio', analysis: 'análisis',
     },
+    months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    dateDay: (d, m, y) => `${d} de ${m} de ${y}`, dateMonth: (m, y) => `${m} de ${y}`,
+    asOf: (date) => `situación al ${date}`,
+    srcHeading: 'Sobre los datos', srcNav: 'Sobre los datos',
+    srcIntro: 'En cuántas fuentes se apoya cada período. Cada acontecimiento cuenta una vez, en la columna que describe las referencias citadas para él.',
+    srcDecade: 'Década',
+    srcKinds: { kinds: 'Dos o más tipos', several: 'Varias de un mismo tipo', single: 'Una sola fuente', encyclopedia: 'Solo enciclopedias' },
+    srcTotal: 'Todos los acontecimientos',
+    srcCaption: (n) => `${n} acontecimientos. La figura cuenta las fuentes y no las califica: un decreto puede pesar más que cinco artículos. El «tipo» es el que consta en la lista de referencias, como libro, archivo o prensa.`,
     ladderHeading: 'Hasta dónde llegó el caso',
     ladderIntro: 'Cada paso es un juicio distinto de una autoridad distinta. La página registra qué hizo cada una y cuándo, citando el acto; no los suma en un veredicto.',
     ladderCaption: 'Un escalón por autoridad. «No se ha encontrado resolución» dice algo sobre las fuentes, no sobre el caso.',
@@ -287,6 +310,7 @@ const UI = {
       favourable: 'Investigado — resolución favorable',
       negative: 'Investigado — resolución contraria',
       inconclusive: 'Investigado — sin veredicto',
+      'outcome-unknown': 'Investigado — resultado desconocido',
       'reported-undocumented': 'Se refiere una resolución; no se ha localizado el documento',
       'not-found': 'No consta que este paso se diera',
       'not-reached': 'El caso no llegó a este paso',
@@ -307,12 +331,12 @@ const UI = {
     disambiguationHeading: 'Desambiguação e nuances', referencesHeading: 'Referências',
     aboutHeading: 'Sobre', chronologyHeading: 'Cronologia',
     lastUpdated: 'Última atualização:', language: 'Idioma',
-    chronologyIntro: 'Principais acontecimentos em ordem cronológica. Uma marca <span class="flag">?</span> indica\n      datas ainda não verificadas com uma fonte primária.',
+    chronologyIntro: 'Principais acontecimentos em ordem cronológica. Uma marca <span class="flag">?</span> indica\n      datas ainda não verificadas em uma fonte primária.',
     thYear: 'Ano', thDate: 'Data', thPlace: 'Local', thEvent: 'Acontecimento',
     spineHeading: 'Acontecimentos ao longo do tempo', spineNav: 'No tempo',
-    spineIntro: 'Como o registo se distribui no tempo. A altura de cada barra é o número de acontecimentos registados nessa década; a parte tracejada corresponde a acontecimentos cuja data ainda não foi verificada com uma fonte primária.',
-    spineHint: 'Selecione uma década para saltar para ela na cronologia.',
-    spineBreakLabel: (n, from_, to) => `${n} décadas sem acontecimentos registados (${from_}–${to})`,
+    spineIntro: 'Como o registro se distribui no tempo. A altura de cada barra é o número de acontecimentos registrados nessa década; a parte tracejada corresponde a acontecimentos cuja data ainda não foi verificada em uma fonte primária.',
+    spineHint: 'Selecione uma década para ir a ela na cronologia.',
+    spineBreakLabel: (n, from_, to) => `${n} décadas sem acontecimentos registrados (${from_}–${to})`,
     // Suffix for years before the common era: a negative `year` is that many
     // years BCE (-4 is 4 BCE; there is no year 0). See yearLabel().
     bce: 'a.C.',
@@ -334,35 +358,35 @@ const UI = {
     catMapCaption: (n, pins) => `${n} objeto${n === 1 ? '' : 's'} em ${pins} localiza${pins === 1 ? 'ção marcada' : 'ções marcadas'}; os números correspondem às entradas abaixo. Objetos conservados muito próximos compartilham um marcador.`,
     catNonGeoNote: (n) => `${n} objeto${n === 1 ? ' não tem' : 's não têm'} localização fixa e não ${n === 1 ? 'aparece' : 'aparecem'} no mapa.`,
     spineColLabel: (dec, n, u) => `${dec}: ${n} acontecimento${n === 1 ? '' : 's'}${u ? `, ${u} com data não verificada` : ''}`,
-    spineCaption: (n, span, u) => `${n} acontecimentos, ${span}${u ? ` · ${u} com data ainda não verificada com uma fonte primária` : ''}. As lacunas são mostradas como cortes explícitos, nunca comprimidas.`,
+    spineCaption: (n, span, u) => `${n} acontecimentos, ${span}${u ? ` · ${u} com data ainda não verificada em uma fonte primária` : ''}. As lacunas são mostradas como cortes explícitos, nunca comprimidas.`,
     mapHeading: 'Acontecimentos no mapa', mapNav: 'Mapa',
-    mapIntro: 'Cada acontecimento registado que nomeia um lugar, situado nesse lugar. A área do marcador cresce com o número de acontecimentos ali; um acontecimento que nomeia mais de um lugar aparece em cada um.',
+    mapIntro: 'Cada acontecimento registrado que nomeia um lugar, situado nesse lugar. A área do marcador cresce com o número de acontecimentos ali; um acontecimento que nomeia mais de um lugar aparece em cada um.',
     mapHint: 'Selecione um marcador para ir à sua primeira década na cronologia.',
-    mapLegendSize: 'área do marcador = número de acontecimentos registados',
-    mapLegendApprox: 'marcador vazado = localização ao nível do país (centro aproximado, não um local específico)',
+    mapLegendSize: 'área do marcador = número de acontecimentos registrados',
+    mapLegendApprox: 'marcador vazado = localização em nível de país (centro aproximado, não um local específico)',
     mapApproxBadge: 'nível de país, aproximado',
-    mapLegendUnverified: 'marcador tracejado = a primeira data registada ali ainda não foi verificada com uma fonte primária',
+    mapLegendUnverified: 'marcador tracejado = a primeira data registrada ali ainda não foi verificada em uma fonte primária',
     mapCredit: 'Mapa-base: Natural Earth (domínio público).',
     tierMapHeading: 'Mapa', tierMapHint: 'Passe o cursor ou foque um país para ver detalhes.',
-    mapPinLabel: (name, n, y, u) => `${name}: ${n} acontecimento${n === 1 ? '' : 's'}, primeiro registo em ${y}${u ? ' (data ainda não verificada)' : ''}`,
+    mapPinLabel: (name, n, y, u) => `${name}: ${n} acontecimento${n === 1 ? '' : 's'}, primeiro registro em ${y}${u ? ' (data ainda não verificada)' : ''}`,
     mapListHeading: 'Lugares no mapa',
-    mapCaption: (nEv, nPl, span) => `${nEv} acontecimentos em ${nPl} lugares do mapa, primeiros registos ${span}.`,
+    mapCaption: (nEv, nPl, span) => `${nEv} acontecimentos em ${nPl} lugares do mapa, primeiros registros ${span}.`,
     mapNonGeoNote: (n) => `${n} acontecimento${n === 1 ? ' tem' : 's têm'} um alcance não geográfico (p. ex. mundial) e deliberadamente não ${n === 1 ? 'é mapeado' : 'são mapeados'}.`,
     mapUnresolvedNote: (n) => `${n} acontecimento${n === 1 ? ' nomeia' : 's nomeiam'} um lugar que ainda não está no dicionário geográfico e não ${n === 1 ? 'é mapeado' : 'são mapeados'}.`,
-    mapSliderLabel: 'Mostrar lugares registados pela primeira vez até',
+    mapSliderLabel: 'Mostrar lugares registrados pela primeira vez até',
     mapPlay: '▶ Reproduzir', mapPause: '⏸ Pausar',
-    mapShowing: (y, shown, total) => `A mostrar lugares registados pela primeira vez até ${y}: ${shown} de ${total}.`,
+    mapShowing: (y, shown, total) => `Mostrando lugares registrados pela primeira vez até ${y}: ${shown} de ${total}.`,
     swHeading: 'Narrativas paralelas', swNav: 'Narrativas',
-    swIntro: 'A cronologia lida como narrativas paralelas: uma linha por faixa, uma coluna por década, e em cada célula o número de acontecimentos dessa faixa nessa década. Um acontecimento que pertence a várias narrativas é contado em cada uma, pelo que as linhas somam mais do que o total de acontecimentos.',
+    swIntro: 'A cronologia lida como narrativas paralelas: uma linha por faixa, uma coluna por década, e em cada célula o número de acontecimentos dessa faixa nessa década. Um acontecimento que pertence a várias narrativas é contado em cada uma, de modo que as linhas somam mais do que o total de acontecimentos.',
     swHint: 'Selecione um número para ir a essa década na cronologia.',
     swLaneHeader: 'Narrativa', swTotalHeader: 'Acontecimentos',
     swBasesHeading: 'Em que se fundamenta cada faixa',
-    swCellLabel: (lane, dec, n, u) => `${lane}, ${dec}: ${n} acontecimento${n === 1 ? '' : 's'}${u ? `, ${u} com data ainda não verificada com uma fonte primária` : ''}`,
-    swEmptyCell: (lane, dec) => `${lane}, ${dec}: sem acontecimentos registados`,
+    swCellLabel: (lane, dec, n, u) => `${lane}, ${dec}: ${n} acontecimento${n === 1 ? '' : 's'}${u ? `, ${u} com data ainda não verificada em uma fonte primária` : ''}`,
+    swEmptyCell: (lane, dec) => `${lane}, ${dec}: sem acontecimentos registrados`,
     swCaption: (n, lanes, span, assign) => `${n} acontecimentos em ${lanes} faixas, ${span} · ${assign} atribuições a faixas, porque um acontecimento pode pertencer a mais de uma narrativa. As lacunas são mostradas como cortes explícitos, nunca comprimidas.`,
-    swUntaggedNote: (n) => `${n} acontecimento${n === 1 ? ' datado não tem' : 's datados não têm'} ainda qualquer faixa e por isso não ${n === 1 ? 'aparece' : 'aparecem'} aqui.`,
-    flagTitle: 'Data ainda não verificada com uma fonte primária',
-    factFlagTitle: 'Ainda não verificado com uma fonte primária',
+    swUntaggedNote: (n) => `${n} acontecimento${n === 1 ? ' datado não tem' : 's datados não têm'} ainda nenhuma faixa e por isso não ${n === 1 ? 'aparece' : 'aparecem'} aqui.`,
+    flagTitle: 'Data ainda não verificada em uma fonte primária',
+    factFlagTitle: 'Ainda não verificado em uma fonte primária',
     footer: 'Site estático compilado a partir de <code>data/chronology.json</code> por <code>build.js</code>. Dados abertos — correções bem-vindas via pull request.\n      Parte da família de projetos Cronologia.',
     refsIntro: (n, a) => `${n} fontes${a ? ` · ${a} com cópia no Internet Archive` : ''}. As fontes abrangem o\n      espectro de perspectivas de forma deliberada; afirmações controversas são atribuídas aos seus autores.`,
     orgFounded: 'Fundada em',
@@ -372,21 +396,31 @@ const UI = {
     archivedLabel: 'arquivado',
     refTypes: {
       news: 'imprensa', academic: 'acadêmico', archive: 'arquivo', official: 'oficial',
-      encyclopedia: 'enciclopédia', web: 'web', corpus: 'corpus', database: 'base de dados',
+      encyclopedia: 'enciclopédia', web: 'web', corpus: 'corpus', database: 'banco de dados',
       video: 'vídeo', index: 'índice', book: 'livro', report: 'relatório', legal: 'jurídico',
       testimony: 'testemunho', analysis: 'análise',
     },
+    months: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+    dateDay: (d, m, y) => `${d === 1 ? '1º' : d} de ${m} de ${y}`, dateMonth: (m, y) => `${m} de ${y}`,
+    asOf: (date) => `situação em ${date}`,
+    srcHeading: 'Sobre os dados', srcNav: 'Sobre os dados',
+    srcIntro: 'Em quantas fontes cada período se apoia. Cada acontecimento conta uma vez, na coluna que descreve as referências citadas para ele.',
+    srcDecade: 'Década',
+    srcKinds: { kinds: 'Dois ou mais tipos', several: 'Várias de um mesmo tipo', single: 'Uma só fonte', encyclopedia: 'Só enciclopédias' },
+    srcTotal: 'Todos os acontecimentos',
+    srcCaption: (n) => `${n} acontecimentos. A figura conta as fontes e não as avalia: um decreto pode pesar mais do que cinco artigos. O “tipo” é o que consta na lista de referências, como livro, arquivo ou imprensa.`,
     ladderHeading: 'Até onde o caso chegou',
-    ladderIntro: 'Cada passo é um juízo distinto de uma autoridade distinta. A página regista o que cada uma fez e quando, citando o ato; não os soma num veredicto.',
-    ladderCaption: 'Um degrau por autoridade. «Nenhuma decisão localizada» diz algo sobre as fontes, não sobre o caso.',
+    ladderIntro: 'Cada passo é um juízo distinto de uma autoridade distinta. A página registra o que cada uma fez e quando, citando o ato; não os soma em um veredito.',
+    ladderCaption: 'Um degrau por autoridade. “Nenhuma decisão localizada” diz algo sobre as fontes, não sobre o caso.',
     ladderStatus: {
       favourable: 'Investigado — decisão favorável',
       negative: 'Investigado — decisão contrária',
-      inconclusive: 'Investigado — sem veredicto',
+      inconclusive: 'Investigado — sem veredito',
+      'outcome-unknown': 'Investigado — resultado desconhecido',
       'reported-undocumented': 'Relata-se uma decisão; documento não localizado',
-      'not-found': 'Não há registo de que este passo tenha ocorrido',
+      'not-found': 'Não há registro de que este passo tenha ocorrido',
       'not-reached': 'O caso não chegou a este passo',
-      pending: 'Em curso',
+      pending: 'Em andamento',
       adjacent: 'Ato da Igreja sobre matéria relacionada — não uma decisão sobre a aparição',
     },
     ladderDetails: 'Passo a passo, com os documentos',
@@ -500,6 +534,10 @@ function translator(dict) {
  */
 const SUBTREE_TRANSLATABLE = {
   references: new Set(['publisherNote']),
+  // People. The general rule holds, plus `dates`, which reads as a run of years
+  // and is often written in words: "b. 1973", "d. before 544" (core#163). Only a
+  // value holding a letter needs an entry; see holdsProse().
+  figures: new Set([...TRANSLATABLE_KEYS, 'dates']),
   // The approval ladder. `status` is deliberately ABSENT: it is a closed enum
   // ('favourable', 'not-reached'), the renderer looks it up in STATUS_GLYPH and
   // in the UI table, and the general walk WOULD have translated it -- `status`
@@ -546,6 +584,15 @@ function keysFor(key, subtree) {
 }
 
 /**
+ * Whether a string under a translatable key needs a translation at all. The one
+ * exception is `dates`: "1894–1971" reads the same in every language, and
+ * demanding an entry for it would only fill the caches (core#163).
+ */
+function holdsProse(key, val) {
+  return key !== 'dates' || /\p{L}/u.test(val);
+}
+
+/**
  * Every string this build would send through the dictionaries, in walk order,
  * deduplicated.
  *
@@ -569,7 +616,7 @@ function collectTranslatable(data) {
       for (const k of Object.keys(val)) walk(val[k], k, here);
       return;
     }
-    if (typeof val === 'string' && val.trim() && keys.has(key) && !seen.has(val)) {
+    if (typeof val === 'string' && val.trim() && keys.has(key) && holdsProse(key, val) && !seen.has(val)) {
       seen.add(val);
       out.push(val);
     }
@@ -588,7 +635,7 @@ function localizeData(data, dict, lang) {
       for (const k of Object.keys(val)) out[k] = walk(val[k], k, here);
       return out;
     }
-    if (typeof val === 'string' && keys.has(key)) return t(val);
+    if (typeof val === 'string' && keys.has(key) && holdsProse(key, val)) return t(val);
     return val;
   };
   const copy = walk(data, null, null);
@@ -787,6 +834,59 @@ function formatArchiveTs(ts) {
   return `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}`;
 }
 
+/* Partial ISO dates: YYYY, YYYY-MM or YYYY-MM-DD. Used by `references[].issued`,
+ * `asOf` and day-level `dateClaims`; the validator and scripts/check-links.js
+ * import these rather than repeat them (ADR-0008). */
+
+/** [year, month?, day?] of a real calendar date, or null. */
+function parseDate(value) {
+  const m = typeof value === 'string' && /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value);
+  if (!m) return null;
+  const parts = m.slice(1).filter((x) => x !== undefined).map(Number);
+  const [y, mo = 1, d = 1] = parts;
+  const t = new Date(Date.UTC(2000, mo - 1, d));
+  t.setUTCFullYear(y, mo - 1, d);
+  return y > 0 && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d ? parts : null;
+}
+
+/** A partial ISO date written out in the page's language; other text unchanged. */
+function formatDate(value, ui) {
+  const p = parseDate(value);
+  const t = ui || UI.en;
+  if (!p || p.length === 1 || !t.months) return String(value);
+  const month = t.months[p[1] - 1];
+  return p.length === 2 ? t.dateMonth(month, p[0]) : t.dateDay(p[2], month, p[0]);
+}
+
+/** " (as of 26 December 2026)" for a statement carrying `asOf`, else ''. */
+function renderAsOf(item, ui) {
+  const t = ui || UI.en;
+  return item.asOf ? ` <span class="as-of">(${esc(t.asOf(formatDate(item.asOf, t)))})</span>` : '';
+}
+
+/**
+ * Every `asOf` in the dataset that is more than six months old (core#148), as
+ * { at, asOf, text }. The validator warns about them; the weekly link check
+ * lists them, so that somebody sees them on a site nobody is building.
+ */
+function staleStatements(data, now = new Date()) {
+  // The last day still fresh, held to the month's end (31 August -> 28 February).
+  const limit = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 1));
+  const last = new Date(Date.UTC(limit.getUTCFullYear(), limit.getUTCMonth() + 1, 0)).getUTCDate();
+  limit.setUTCDate(Math.min(now.getUTCDate(), last));
+  const oldest = limit.toISOString().slice(0, 10);
+  const out = [];
+  const walk = (node, at) => {
+    if (!node || typeof node !== 'object') return;
+    if (!Array.isArray(node) && parseDate(node.asOf) && node.asOf < oldest) {
+      out.push({ at, asOf: node.asOf, text: String(node.name || node.title || node.label || '') });
+    }
+    for (const k of Object.keys(node)) walk(node[k], Array.isArray(node) ? `${at}[${k}]` : (at ? `${at}.${k}` : k));
+  };
+  walk(data, '');
+  return out;
+}
+
 /** Load the machine-generated Wayback snapshot cache (url -> snapshot), if any. */
 function loadArchives() {
   try {
@@ -922,15 +1022,15 @@ function decadeOf(year, ui) {
  * ------------------------------------------------------------------------- */
 
 /** Recursively render one node of a lineage tree. */
-function renderLineageNode(node, refNumById) {
+function renderLineageNode(node, refNumById, ui) {
   const cls = node.edge === 'indirect' ? ' class="tree-edge-indirect"' : '';
   const edgeLabel = node.edgeLabel ? `<span class="tree-edge-label">${esc(node.edgeLabel)}</span> ` : '';
   const detail = node.detail ? ` <span class="tree-detail">${esc(node.detail)}</span>` : '';
-  const status = node.status ? `<div class="tree-status">${esc(node.status)}</div>` : '';
+  const status = node.status ? `<div class="tree-status">${esc(node.status)}${renderAsOf(node, ui)}</div>` : '';
   const kids = Array.isArray(node.children) && node.children.length
-    ? `\n<ul>\n${node.children.map((c) => renderLineageNode(c, refNumById)).join('\n')}\n</ul>`
+    ? `\n<ul>\n${node.children.map((c) => renderLineageNode(c, refNumById, ui)).join('\n')}\n</ul>`
     : '';
-  return `<li${cls}>${edgeLabel}<span class="tree-node"><strong>${esc(node.name)}</strong>${detail}${renderCites(node.sources, refNumById)}</span>${status}${kids}</li>`;
+  return `<li${cls}>${edgeLabel}<span class="tree-node"><strong>${esc(node.name)}</strong>${detail}${node.status ? '' : renderAsOf(node, ui)}${renderCites(node.sources, refNumById)}</span>${status}${kids}</li>`;
 }
 
 /** True when any node in any tree declares an indirect (dashed) edge. */
@@ -962,14 +1062,14 @@ function renderLineageLegend(lineage) {
  * visually set apart (the fsspx pattern for the Thục/Palmar line, which is
  * NOT SSPX lineage). Returns '' when the data declares no lineage.
  */
-function renderLineageSection(lineage, refNumById) {
+function renderLineageSection(lineage, refNumById, ui) {
   if (!lineage || !Array.isArray(lineage.trees) || lineage.trees.length === 0) return '';
   const branches = lineage.trees
     .map((t) => `      <div class="lineage-branch${t.separate ? ' lineage-separate' : ''}">
         <h3>${esc(t.title)}</h3>
         ${t.summary ? `<p class="related-meta">${esc(t.summary)}${renderCites(t.sources, refNumById)}</p>` : ''}
         <ul class="tree">
-${renderLineageNode(t.root, refNumById)}
+${renderLineageNode(t.root, refNumById, ui)}
         </ul>
       </div>`)
     .join('\n');
@@ -1432,6 +1532,8 @@ function layoutChronologySpine(spine, events) {
  *   favourable            investigated, concluded in favour
  *   negative              investigated, concluded against
  *   inconclusive          investigated, no verdict issued or explicitly left open
+ *   outcome-unknown       investigated and closed, but no source says with what result
+ *                         (inconclusive says there was none: another claim, core#162)
  *   reported-undocumented a ruling is REPORTED to exist; no document located
  *   not-found             searched; nothing indicates this stage happened
  *   not-reached           positively established that the case did not go here
@@ -1445,6 +1547,7 @@ const STATUS_GLYPH = {
   favourable: '✓',
   negative: '✗',
   inconclusive: '—',
+  'outcome-unknown': '~',
   'reported-undocumented': '?',
   'not-found': '·',
   'not-reached': '·',
@@ -1520,7 +1623,7 @@ function renderApprovalLadder(ladder, refNumById, ui) {
     const note = st.noDocument ? `<p class="al-nodoc">${esc(st.noDocument)}</p>` : '';
     const cites = renderCites(st.sources, refNumById);
     return `          <section id="${uid(i)}" class="al-panel al-${esc(st.status)}">
-            <h3 class="al-panel-title">${esc(st.label)}${st.when ? ` <span class="al-when">${esc(st.when)}</span>` : ''}</h3>
+            <h3 class="al-panel-title">${esc(st.label)}${st.when ? ` <span class="al-when">${esc(st.when)}</span>` : ''}${renderAsOf(st, t)}</h3>
             <p class="al-status"><span class="al-glyph" aria-hidden="true">${STATUS_GLYPH[st.status]}</span>${esc(statusLabel)}</p>
 ${who}${outcome}${note}            <p class="al-cites">${cites}</p>
           </section>`;
@@ -2458,6 +2561,27 @@ function renderRiverRibbon(layout, t, named = false) {
         </svg>`;
 }
 
+/** A calendar day as a count of days. Day 0 is the last day of the month before. */
+function dayNumber(year, month, day) {
+  // setUTCFullYear, because Date.UTC reads the years 0-99 as 1900-1999.
+  // There is no year 0: 1 BCE (-1) is the year before 1.
+  return new Date(0).setUTCFullYear(year < 0 ? year + 1 : year, month - 1, day) / 86400000;
+}
+
+/** First and last day of a partial ISO date, each as a count of days. */
+function dateSpan(value) {
+  const [y, m, d] = parseDate(value);
+  return [dayNumber(y, m || 1, d || 1), d ? dayNumber(y, m, d) : dayNumber(y, (m || 12) + 1, 0)];
+}
+
+/** First and last day a date claim covers, as counts of days. */
+function claimSpan(c) {
+  const whole = (y) => [dayNumber(y, 1, 1), dayNumber(y, 12, 31)];
+  const start = c.date ? dateSpan(c.date) : whole(c.year);
+  const end = c.toDate ? dateSpan(c.toDate) : Number.isFinite(c.to) ? whole(c.to) : start;
+  return [start[0], end[1]];
+}
+
 /**
  * Disputed dates (core#120). An event whose sources disagree on its date may
  * carry `dateClaims`: two or more `{ year, to?, by, sources }`, each an
@@ -2467,21 +2591,33 @@ function renderRiverRibbon(layout, t, named = false) {
  * scale across the claimed years - a tick per year claimed, a bar per range,
  * the event's own position marked - over the attributed list. Attribution,
  * not a verdict: the list is in date order, and no claim is marked preferred.
+ *
+ * Where the dispute is about days, a claim adds `date` (and `toDate` for a
+ * range), YYYY-MM or YYYY-MM-DD, beside the `year` every claim has.
  */
 function renderDateClaims(ev, refNumById, t) {
-  const cl = Array.isArray(ev.dateClaims) ? ev.dateClaims.slice().sort((a, b) => a.year - b.year) : [];
+  const cl = Array.isArray(ev.dateClaims) ? ev.dateClaims.slice().sort((a, b) => claimSpan(a)[0] - claimSpan(b)[0]) : [];
   if (cl.length < 2) return '';
-  const end = (c) => (Number.isFinite(c.to) ? c.to : c.year);
-  const lo = Math.min(...cl.map((c) => c.year));
-  const hi = Math.max(...cl.map(end));
+  // Day-level claims (core#156) put the scale in days; without one it is in
+  // whole years, as before.
+  const days = cl.some((c) => c.date);
+  const spans = cl.map((c) => (days ? claimSpan(c) : [c.year, Number.isFinite(c.to) ? c.to : c.year]));
+  const lo = Math.min(...spans.map((x) => x[0]));
+  const hi = Math.max(...spans.map((x) => x[1]));
   const pct = (y) => (hi === lo ? 50 : ((y - lo) / (hi - lo)) * 100);
-  const range = (a, b) => (b !== a ? `${yearLabel(a, t)}–${yearLabel(b, t)}` : yearLabel(a, t));
-  const marks = cl.map((c) => (end(c) !== c.year
-    ? `<i class="rv-cr" style="left:${r1f(pct(c.year))}%;width:${r1f(pct(end(c)) - pct(c.year))}%"></i>`
-    : `<i class="rv-ct" style="left:${r1f(pct(c.year))}%"></i>`)).join('');
-  const items = cl.map((c) => `<li><span class="rv-cyr">${esc(range(c.year, end(c)))}</span> ${renderText(c.by)}${renderCites(c.sources, refNumById)}</li>`).join('');
-  return `\n            <div class="rv-claims"><p class="rv-claims-h">${esc(t.rvClaims)} <span>${esc(range(lo, hi))}</span></p>` +
-    `<div class="rv-span" aria-hidden="true">${marks}<b style="left:${r1f(pct(ev.year))}%"></b></div><ul>${items}</ul></div>`;
+  const from = (c) => (c.date ? formatDate(c.date, t) : yearLabel(c.year, t));
+  const to = (c) => (c.toDate ? formatDate(c.toDate, t) : Number.isFinite(c.to) ? yearLabel(c.to, t) : from(c));
+  const range = (a, b) => (b === a ? a : days ? `${a} – ${b}` : `${a}–${b}`);
+  const marks = spans.map(([a, b]) => (b !== a
+    ? `<i class="rv-cr" style="left:${r1f(pct(a))}%;width:${r1f(pct(b) - pct(a))}%"></i>`
+    : `<i class="rv-ct" style="left:${r1f(pct(a))}%"></i>`)).join('');
+  const items = cl.map((c) => `<li><span class="rv-cyr">${esc(range(from(c), to(c)))}</span> ${renderText(c.by)}${renderCites(c.sources, refNumById)}</li>`).join('');
+  const whole = range(from(cl[0]), to(cl[spans.findIndex((x) => x[1] === hi)]));
+  // On a scale of days, an event dated only to a year has no point to mark.
+  const own = !days ? ev.year : (parseDate(ev.date) || []).length === 3 ? dateSpan(ev.date)[0] : null;
+  const mark = own === null ? '' : `<b style="left:${r1f(pct(own))}%"></b>`;
+  return `\n            <div class="rv-claims"><p class="rv-claims-h">${esc(t.rvClaims)} <span>${esc(whole)}</span></p>` +
+    `<div class="rv-span" aria-hidden="true">${marks}${mark}</div><ul>${items}</ul></div>`;
 }
 
 function renderRiverItem(it, layout, refNumById, t, anchorId) {
@@ -2496,12 +2632,12 @@ function renderRiverItem(it, layout, refNumById, t, anchorId) {
   const nodes = it.lanes.length
     ? it.lanes.map((k) => `<i class="rv-l${k % 8}" style="--k:${k}"></i>`).join('')
     : '<i class="rv-l0 rv-none" style="--k:0"></i>';
-  const text = ev.text ? `\n            <p class="rv-text">${renderText(ev.text)}${renderCites(ev.sources, refNumById)}</p>` : `\n            <p class="rv-text">${renderCites(ev.sources, refNumById)}</p>`;
+  const text = ev.text ? `\n            <p class="rv-text">${renderText(ev.text)}${renderAsOf(ev, t)}${renderCites(ev.sources, refNumById)}</p>` : `\n            <p class="rv-text">${renderAsOf(ev, t)}${renderCites(ev.sources, refNumById)}</p>`;
   const note = ev.dateNote ? `\n            <p class="date-note">${renderText(ev.dateNote)}</p>` : '';
   return `        <li class="rv-e${unverified ? ' rv-u' : ''}"${anchorId ? ` id="${anchorId}"` : ''} data-i="${it.i}" data-lanes="${esc(it.laneIds.join(' '))}" data-decade="${esc(decadeLabel(it.decade, t))}">
           <div class="rv-year">${esc(yearLabel(ev.year, t))}${ev.date && ev.date !== String(ev.year) ? `<small>${esc(ev.date)}</small>` : ''}${flag}</div>
           <div class="rv-node" aria-hidden="true">${nodes}</div>
-          <div class="rv-card">
+          <div class="rv-card"${ev.id ? ` id="event-${esc(ev.id)}"` : ''}>
             ${kick ? `<p class="rv-kick">${kick}</p>\n            ` : ''}<h3>${esc(ev.title)}</h3>${text}${note}${renderDateClaims(ev, refNumById, t)}
           </div>
         </li>`;
@@ -2560,20 +2696,20 @@ function renderEventRow(ev, refNumById, ui) {
   const dateNote = ev.dateNote
     ? `<span class="date-note">${renderText(ev.dateNote)}</span>`
     : '';
-  return `        <tr>
+  return `        <tr${ev.id ? ` id="event-${esc(ev.id)}"` : ''}>
           <td class="year">${esc(yearLabel(ev.year, ui))}</td>
           <td>${esc(ev.date || '')}${flag}</td>
           <td>${esc(ev.place || '')}</td>
-          <td><strong>${esc(ev.title)}</strong>${text}${renderCites(ev.sources, refNumById)}${dateNote}</td>
+          <td><strong>${esc(ev.title)}</strong>${text}${renderAsOf(ev, ui)}${renderCites(ev.sources, refNumById)}${dateNote}</td>
         </tr>`;
 }
 
-function renderFigureCard(fig, refNumById) {
+function renderFigureCard(fig, refNumById, ui) {
   const meta = [fig.dates, fig.country].filter(Boolean).map(esc).join(' · ');
   return `      <div class="party-card">
         <h3>${esc(fig.name)}</h3>
         ${meta ? `<p class="country">${meta}</p>` : ''}
-        <p class="figures">${renderText(fig.role)}${renderCites(fig.sources, refNumById)}</p>
+        <p class="figures">${renderText(fig.role)}${renderAsOf(fig, ui)}${renderCites(fig.sources, refNumById)}</p>
         ${fig.notes ? `<p class="party-notes">${renderText(fig.notes)}</p>` : ''}
       </div>`;
 }
@@ -2586,10 +2722,91 @@ function renderOrgCard(org, refNumById, ui) {
   return `      <div class="related-card">
         <h3>${esc(org.name)}</h3>
         ${meta ? `<p class="related-meta">${meta}</p>` : ''}
-        <p>${renderText(org.relation)}${renderCites(org.sources, refNumById)}</p>
+        <p>${renderText(org.relation)}${renderAsOf(org, ui)}${renderCites(org.sources, refNumById)}</p>
         ${org.notes ? `<p class="related-meta">${renderText(org.notes)}</p>` : ''}
         ${org.url ? `<p class="related-link"><a href="${esc(org.url)}" rel="noopener noreferrer" target="_blank">${esc(org.url)}</a></p>` : ''}
       </div>`;
+}
+
+/* ---------------------------------------------------------------------------
+ * How well each period is sourced (core#158): the optional `sourcing` key.
+ *
+ * One row per decade, each event in one of four classes by the references it
+ * cites. It says where the ACCOUNT is thin, not where history was, so it stands
+ * under "About the data", before the references. Two rules any redesign keeps:
+ *
+ * 1. IT COUNTS AND DOES NOT GRADE, and the caption says so even where a site
+ *    replaces the intro: one decree can outweigh five articles.
+ * 2. IT READS IN BLACK AND WHITE. Every number is printed in its column; the
+ *    bars (dark, grey, hatched, white) only repeat them.
+ *
+ *   sourcing: { heading?, navLabel?, note?, collapseAfter? }   // {} is enough
+ * ------------------------------------------------------------------------- */
+
+const SOURCING_CLASSES = ['kinds', 'several', 'single', 'encyclopedia'];
+
+/** Which class an event falls in, or null when it cites nothing countable. */
+function sourcingClass(ev, typeById) {
+  const cited = [...new Set(Array.isArray(ev.sources) ? ev.sources : [])]
+    .filter((id) => typeById.has(id) || /^https?:/.test(id));
+  if (cited.length === 0) return null;
+  const kinds = new Set(cited.map((id) => typeById.get(id) || 'web'));
+  if (kinds.size > 1) return 'kinds';
+  if (kinds.has('encyclopedia')) return 'encyclopedia';
+  return cited.length > 1 ? 'several' : 'single';
+}
+
+function layoutSourcing(sourcing, events, references) {
+  if (!sourcing) return null;
+  const typeById = new Map((references || []).map((r) => [r.id, r.type]));
+  const zero = () => ({ kinds: 0, several: 0, single: 0, encyclopedia: 0, total: 0 });
+  const byDecade = new Map(); const totals = zero();
+  for (const ev of events || []) {
+    const cls = Number.isFinite(ev.year) ? sourcingClass(ev, typeById) : null;
+    if (!cls) continue;
+    const d = decadeBucket(ev.year);
+    if (!byDecade.has(d)) byDecade.set(d, zero());
+    for (const c of [byDecade.get(d), totals]) { c[cls] += 1; c.total += 1; }
+  }
+  if (totals.total === 0) return null;
+  return {
+    totals,
+    max: Math.max(...[...byDecade.values()].map((c) => c.total)),
+    // The shared column model, so a gap falls where the other figures put it.
+    rows: decadeColumns(byDecade.keys(), collapseAfterOf(sourcing))
+      .map((c) => (c.type === 'break' ? c : { ...c, counts: byDecade.get(c.decade) || zero() })),
+  };
+}
+
+function renderSourcing(sourcing, events, references, ui) {
+  const layout = layoutSourcing(sourcing, events, references);
+  if (!layout) return '';
+  const t = ui || UI.en;
+  const cells = (counts) => SOURCING_CLASSES.map((k) => `<td>${counts[k] || '<span class="src-zero">0</span>'}</td>`).join('');
+  const rows = layout.rows.map((r) => {
+    if (r.type === 'break') return `          <tr class="src-gap"><td colspan="6">${esc(t.spineBreakLabel(r.count, yearLabel(r.from, t), yearLabel(r.to, t)))}</td></tr>`;
+    const bar = SOURCING_CLASSES.filter((k) => r.counts[k])
+      .map((k) => `<i class="src-${k}" style="width:${r1f((r.counts[k] / layout.max) * 100)}%"></i>`).join('');
+    const label = esc(decadeLabel(r.decade, t));
+    return `          <tr><th scope="row">${r.counts.total ? `<a href="#decade-${r.decade}">${label}</a>` : label}</th><td class="src-bar" aria-hidden="true"><div>${bar}</div></td>${cells(r.counts)}</tr>`;
+  }).join('\n');
+  const heads = SOURCING_CLASSES.map((k) => `<th scope="col"><i class="src-sw src-${k}" aria-hidden="true"></i>${esc(t.srcKinds[k])}</th>`).join('');
+  return `    <section id="sourcing" class="viz">
+      <h2>${esc(sourcing.heading || t.srcHeading)}</h2>
+      <p class="section-intro">${esc(sourcing.note || t.srcIntro)}</p>
+      <figure class="sourcing">
+        <table class="src-grid">
+          <thead><tr><th scope="col">${esc(t.srcDecade)}</th><td class="src-bar" aria-hidden="true"></td>${heads}</tr></thead>
+          <tbody>
+${rows}
+          </tbody>
+          <tbody><tr class="src-total"><th scope="row" colspan="2">${esc(t.srcTotal)}</th>${cells(layout.totals)}</tr></tbody>
+        </table>
+        <figcaption>${esc(t.srcCaption(layout.totals.total))}</figcaption>
+      </figure>
+    </section>
+
+`;
 }
 
 /** A reference line: the citation, then the project's own note about it.
@@ -2613,7 +2830,11 @@ function renderReference(r, n, archives, ui) {
   const NOTE_INLINE_MAX = 110;
   const note = r.publisherNote || '';
   const inline = note && note.length <= NOTE_INLINE_MAX;
-  const pub = inline ? `${r.publisher} (${note})` : r.publisher;
+  // Bibliography (core#156), each part optional and verbatim, except that the
+  // date of issue is written out in the page's language.
+  const pub = [r.author, inline ? `${r.publisher} (${note})` : r.publisher, r.issued ? formatDate(r.issued, ui) : '']
+    .filter(Boolean).join(' · ');
+  const lang = r.lang ? ` hreflang="${esc(r.lang)}" lang="${esc(r.lang)}"` : '';
   const noteLine = note && !inline
     ? `\n          <span class="ref-note">${esc(note)}</span>`
     : '';
@@ -2626,7 +2847,7 @@ function renderReference(r, n, archives, ui) {
   const type = ui && ui.refTypes ? ui.refTypes[r.type] : r.type;
   if (!type) throw new Error(`reference "${r.id}": type "${r.type}" has no label in the refTypes table (core#74)`);
   return `        <li id="ref-${n}">
-          <a href="${esc(r.url)}" rel="noopener noreferrer" target="_blank">${esc(r.title)}</a>${archived}
+          <a href="${esc(r.url)}"${lang} rel="noopener noreferrer" target="_blank">${esc(r.title)}</a>${archived}
           <span class="ref-meta">${esc(pub)} · ${esc(type)}</span>${noteLine}
         </li>`;
 }
@@ -2756,7 +2977,7 @@ function renderPage(data, archives, opts = {}) {
 
   // Optional visual sections ('' when the data declares none — the page is
   // then byte-identical to a build without these features).
-  const lineageHtml = renderLineageSection(lineage, refNumById);
+  const lineageHtml = renderLineageSection(lineage, refNumById, ui);
   const branchTimelineHtml = renderBranchTimeline(branchTimeline, refNumById);
   const numbersChartHtml = renderNumbersChart(numbersChart, refNumById, ui);
   const chronologySpineHtml = renderChronologySpine(chronologySpine, events, ui);
@@ -2765,6 +2986,8 @@ function renderPage(data, archives, opts = {}) {
   const catalogueHtml = renderCatalogue(data.catalogue, opts.places, opts.world, refNumById, ui);
   const tierMapHtml = renderTierMap(tierMap, refNumById, ui);
   const swimlanesHtml = renderSwimlanes(threads, events, refNumById, ui);
+
+  const sourcingHtml = renderSourcing(data.sourcing, events, references, ui);
 
   const river = meta && meta.layout === 'river';
   const sortedEvents = [...events].sort((a, b) => a.year - b.year || String(a.date || '').localeCompare(String(b.date || '')));
@@ -2785,14 +3008,14 @@ function renderPage(data, archives, opts = {}) {
   const factRows = (facts || [])
     .map((f) => {
       const flag = f.verified === false ? ` <span class="flag" title="${esc(ui.factFlagTitle)}">?</span>` : '';
-      return `        <dt>${esc(f.label)}</dt>\n        <dd>${renderText(f.value)}${flag}${renderCites(f.sources, refNumById)}</dd>`;
+      return `        <dt>${esc(f.label)}</dt>\n        <dd>${renderText(f.value)}${flag}${renderAsOf(f, ui)}${renderCites(f.sources, refNumById)}</dd>`;
     })
     .join('\n');
 
   const disambigCards = ((disambiguation && disambiguation.items) || [])
     .map((it) => `      <div class="cp-card">
         <h3>${esc(it.title)}</h3>
-        <p>${renderText(it.text)}${renderCites(it.sources, refNumById)}</p>
+        <p>${renderText(it.text)}${renderAsOf(it, ui)}${renderCites(it.sources, refNumById)}</p>
       </div>`)
     .join('\n');
 
@@ -2827,7 +3050,7 @@ ${seoHead(meta, base, route, lang)}
       <a href="#figures">${esc(ui.figures)}</a>
       <a href="#organizations">${esc(ui.organizations)}</a>
       ${disambigCards ? `<a href="#disambiguation">${esc(ui.disambiguation)}</a>` : ''}
-      <a href="#references">${esc(ui.references)}</a>
+      ${sourcingHtml ? `<a href="#sourcing">${esc(data.sourcing.navLabel || ui.srcNav)}</a>\n      ` : ''}<a href="#references">${esc(ui.references)}</a>
     </div>
   </nav>
 
@@ -2858,7 +3081,7 @@ ${eventRows}
 ${swimlanesHtml}${placesMapHtml}${catalogueHtml}${tierMapHtml}${lineageHtml}${branchTimelineHtml}${numbersChartHtml}    <section id="figures">
       <h2>${esc(ui.figuresHeading)}</h2>
       <div class="party-grid">
-${figures.map((f) => renderFigureCard(f, refNumById)).join('\n')}
+${figures.map((f) => renderFigureCard(f, refNumById, ui)).join('\n')}
       </div>
     </section>
 
@@ -2877,7 +3100,7 @@ ${disambigCards}
       </div>
     </section>
 ` : ''}
-    <section id="references">
+${sourcingHtml}    <section id="references">
       <h2>${esc(ui.referencesHeading)}</h2>
       <p class="section-intro">${ui.refsIntro(references.length, archivedRefs)}</p>
       <ol class="references">
@@ -2958,8 +3181,10 @@ module.exports = {
   layoutRiver, renderRiver, RIVER_LAYOUTS, renderDateClaims, renderRiverRibbon,
   loadPlaces, loadWorld,
   renderPage,
+  parseDate, formatDate, renderAsOf, staleStatements, claimSpan, dateSpan,
+  layoutSourcing, renderSourcing, SOURCING_CLASSES, renderFigureCard, renderOrgCard,
   LOCALES, ROUTES, OG_LOCALE, UI, loadDict, loadDictMeta, disclaimerFor, renderApprovalLadder, ladderRungs, STATUS_GLYPH,
   renderEventRow, renderReference, siteBase, translator, localizeData,
-  TRANSLATABLE_KEYS, SUBTREE_TRANSLATABLE, keysFor, collectTranslatable,
+  TRANSLATABLE_KEYS, SUBTREE_TRANSLATABLE, keysFor, holdsProse, collectTranslatable,
   alternates, seoHead, langSwitcher, renderRootStub, renderSitemap, renderRobots,
 };

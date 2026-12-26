@@ -114,6 +114,18 @@ Discernment of Alleged Supernatural Phenomena* (17 May 2024), no. 23 (Part I) â€
 rule, neither the Diocesan Bishop, nor the Episcopal Conferences, nor the
 Dicastery will declare that these phenomena are of supernatural origin". Cite
 it as `ddf-norms-2024`, and by paragraph number: Article 23 is another text.
+The disambiguation item apparition sites share is in core ADR-0007. **A shared
+text states only what is true on every site**: it never describes "the ladder" or
+names another site's case. The site's own case goes in an item of its own.
+
+An inquiry that sources report as closed, without its result, is
+`outcome-unknown`. `inconclusive` claims that no verdict was issued, which needs
+its own source.
+
+**Date what is true today.** "Is the auxiliary bishop", "no reply so far" and
+"â€“present" go out of date without anyone touching the file. Give the entry an
+`asOf` (YYYY-MM-DD), the day you checked it; the page prints it and the validator
+warns after six months. Bring it forward only after checking the source again.
 
 Operationally: after any data edit run `node scripts/validate-data.js`,
 `node build.js`, `node --test`, and commit the regenerated `docs/` in the same
