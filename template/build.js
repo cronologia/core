@@ -2804,7 +2804,7 @@ ${ANALYTICS}
 ${seoHead(meta, base, route, lang)}
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header chronology-header">
     <div class="wrap">
       ${langSwitcher(route, lang, ui)}
       <h1>${esc(meta.title)}</h1>

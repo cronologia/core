@@ -206,7 +206,6 @@ figure.numbers-chart figcaption { margin-top: .25rem; }
   .site-header { padding: 1.4rem 0 1.1rem; }
   .site-header h1 { font-size: 1.5rem; }
   .site-header .subtitle { font-size: .95rem; margin-bottom: .5rem; }
-  .site-header .lead { display: none; }
   .site-header .updated { font-size: .78rem; }
   .site-nav .wrap { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 1rem; padding: .55rem 1rem; }
   .site-nav .wrap::-webkit-scrollbar { display: none; }
@@ -214,6 +213,13 @@ figure.numbers-chart figcaption { margin-top: .25rem; }
   .facts { grid-template-columns: 1fr; gap: .1rem; }
   .facts dt { margin-top: .5rem; }
   .nc-value { margin-left: 0; }
+}
+
+/* On a phone the chronology page drops its introduction, which its About
+   section covers. Only there, and only on screen (core#159): on a generated
+   page such as a figure's biography the lead can be the whole text. */
+@media screen and (max-width: 560px) {
+  .chronology-header .lead { display: none; }
 }
 
 /* Print baseline (book series): every visualization is a static figure that

@@ -197,6 +197,11 @@ stacked blocks, the ribbon prints with each lane named on its row, and an
 instruction ("Select a decade…") goes in a `.screen-only` span so that it is not
 printed. Use that class for any site-specific "read more" or "hover" text.
 
+A page this site generates in addition (a figure, a dossier, a prayer) uses
+`<header class="site-header">`. The extra class `chronology-header` belongs to
+the chronology page alone: it hides `.lead` on phones, where the About section
+covers it (core#159). On any other page the lead may be the only text.
+
 ## Thread lanes (optional, off by default — schema only; renderer pending, core#23)
 
 Events may carry `threads: string[]` naming which parallel storyline(s) an

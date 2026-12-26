@@ -184,3 +184,23 @@ test('every text on the built page meets WCAG AA, light and dark, on a light acc
     await page.close();
   }
 });
+
+/* The header's introduction (core#159): hidden on a phone where the page
+ * repeats it, never where it is the text, and never on paper. */
+test('the lead is hidden only on the chronology page, on a phone screen', async () => {
+  const home = path.join(site(), 'en', 'index.html');
+  const lead = fixture().meta.description;
+  // A generated page (a figure, a dossier) has the plain header.
+  const figure = path.join(site(), 'en', 'figure.html');
+  fs.writeFileSync(figure, `<!DOCTYPE html><link rel="stylesheet" href="../styles.css">
+    <header class="site-header"><div class="wrap"><h1>Figure</h1><p class="lead">BIOGRAPHY of the figure.</p></div></header>`);
+  const page = await browser.newPage({ viewport: { width: 390, height: 860 } });
+  const visible = async (f) => { await page.goto('file://' + f); return page.locator('.site-header .lead').isVisible(); };
+  assert.equal(await visible(figure), true, 'a figure page keeps its text at 390px');
+  assert.equal(await visible(home), false, 'the chronology page stays compact at 390px');
+  await page.setViewportSize({ width: 1200, height: 900 });
+  assert.equal(await visible(home), true);
+  await page.close();
+  assert.ok((await print(figure, A5)).text.includes('BIOGRAPHY'), 'A5: the figure page');
+  assert.ok((await print(home, A5)).text.includes(lead), 'A5: the chronology page');
+});
