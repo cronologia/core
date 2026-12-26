@@ -63,6 +63,18 @@ jobs:
             python3 tools/build-drift.py | tee report.txt
           fi
 
+      # A workflow GitHub has switched off never runs, so it never fails and no
+      # watchdog issue opens (core#143). Not on a PR: it says nothing about one.
+      - name: Look for workflows GitHub has switched off
+        id: disabled
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          { echo; echo 'Workflows switched off (core#143)'; } | tee -a report.txt
+          python3 tools/disabled-workflows.py | tee -a report.txt
+
       - name: Summary
         if: always()
         run: |
@@ -72,5 +84,5 @@ jobs:
         if: always() && github.event_name != 'pull_request'
         uses: ./.github/actions/watchdog
         with:
-          outcome: ${{ steps.check.outcome }}
+          outcome: ${{ (steps.check.outcome == 'failure' || steps.disabled.outcome == 'failure') && 'failure' || steps.check.outcome }}
           full-run: ${{ github.event.inputs.repos == '' }}

@@ -632,6 +632,19 @@ also runs whenever `template/` changes on `main`.
 
 [core#108]: https://github.com/cronologia/core/issues/108
 
+## `disabled-workflows.py` — has GitHub switched a check off?
+
+```
+python3 tools/disabled-workflows.py              # every public repository
+python3 tools/disabled-workflows.py --repos core,rcc
+```
+
+GitHub disables a public repository's scheduled workflows after 60 days without
+activity, and a disabled check opens no watchdog issue because it never fails
+(core#143). This lists every workflow that is `disabled_inactivity`, with the
+command that turns it back on. `build-drift.yml` runs it weekly; it cannot see
+itself being disabled, so one site's weekly job has to run it too.
+
 ## `template-drift.py` — has a template fix reached the repos that run it?
 
 Vendored **skills** have drift detection (`sync-skills.py --check`). Vendored

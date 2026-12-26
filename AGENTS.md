@@ -147,7 +147,9 @@ different commits. Therefore:
 6. **A scheduled check must be able to reach a reader.** Every scheduled
    workflow ends with the `./.github/actions/watchdog` step (core#99): a failing
    run opens or updates one `watchdog` issue, a clean full run closes it. A
-   session starts by reading open `watchdog` issues.
+   session starts by reading open `watchdog` issues. A check that GitHub has
+   switched off never fails, so `tools/disabled-workflows.py` looks for those
+   (core#143).
 7. **A skill change ships with its resync.** Sites vendor `skills/` and their
    CI checks the copy against core `main`, so merging a skill edit alone turns
    every site red on its next, unrelated push (core#117). Run
