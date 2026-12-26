@@ -30,6 +30,10 @@ scripts/check-links.js   Link-health checker (out-of-band/CI): HEAD/ranged-GET s
 scripts/sync-glossary-terms.js  Refresh data/glossary-terms.json from cronologia/glossary (out-of-band; needs network)
 scripts/sync-places.js   Refresh data/places.json from cronologia/core (out-of-band; sibling checkout or network); --check detects a stale copy
 scripts/translate.js     Fills data/i18n/*.json from a translation backend (env-configured; no-op offline)
+scripts/book.js          Compiles a print-ready 6x9 in book from the plan, the prose and this dataset (by hand; see "The book")
+data/book.json           The book's plan: parts, chapters, which events go where, what is left out and why (only in a site with a book)
+book/<lang>/*.md         The book's prose, one file per chapter, named after the chapter's id
+book/out/                The compiled book. Ignores itself; never committed
 build.js                 Compiler: data/chronology.json (+ i18n + archives) -> docs/{en,es,pt}/ + sitemap + robots
 test/                    node:test suites (helpers + data invariants + per-locale drift check)
 .github/workflows/deploy.yml  CI: validate, build, test, drift check, Pages deploy (main + manual dispatch)
@@ -271,6 +275,40 @@ A page this site generates in addition (a figure, a dossier, a prayer) uses
 `<header class="site-header">`. The extra class `chronology-header` belongs to
 the chronology page alone: it hides `.lead` on phones, where the About section
 covers it (core#159). On any other page the lead may be the only text.
+
+## The book (optional; core ADR-0011)
+
+`node scripts/book.js pt --draft` compiles the book and marks each unwritten
+chapter as such. Without `--draft` it makes the final book and refuses them.
+`--check` writes nothing; `--html` needs no browser. `node build.js` never runs
+it, and a site without `data/book.json` has no book and does not change.
+
+**The plan**, `data/book.json`. Texts for the reader are objects by language.
+
+- `title`, `subtitle`, `series`, `note` (printed after the title page).
+- `parts[]`: `title`, `chapters[]`. A chapter has a permanent `id`, `status`
+  ("written" or "planned"), `title`, `summary` and `events` (event ids).
+- `omitted[]`: `event` and `reason`. The book prints the reasons. Every event of
+  the dataset is in one chapter or here; a new event fails the check until placed.
+- `figures[]`: `id`, `key`, `title`, and `events: "chapter"` to draw only the
+  chapter's own events. Keys: `ribbon`, `threads`, `sourcing`, `approvalLadder`,
+  `lineage`, `branchTimeline`, `numbersChart`, `map`, `placesMap`.
+- `people[]`: `id` and `index`, the name as the index sorts it ("McGivney, Michael").
+
+**The prose**, `book/<lang>/<chapter-id>.md`: paragraphs, `##`, `###`, `> `,
+`---`, `*em*`, `**strong**`, and:
+
+| Write | Meaning |
+|---|---|
+| `{{event:id}}` | the chapter tells this event here; required once for each planned event |
+| `[@ref-id]`, `[@a; @b]`, `[@a, p. 12]` | a note |
+| `{{see:event-id}}` | "see p. N", or the chapter while that one is unwritten |
+| `{{figure:id}}` | a figure, in a paragraph of its own |
+| `[the words](person:id)` | an entry in the index of people |
+
+Every factual sentence rests on the dataset; a fact it lacks goes into the dataset
+first. After writing, look at every page of the PDF: the script catches a figure
+that is too wide and a wrong page number, not a bad line break.
 
 ## Thread lanes (optional, off by default)
 
