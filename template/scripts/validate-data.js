@@ -25,6 +25,8 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isArr = (v) => Array.isArray(v);
 // A real calendar date to the day; parseDate also takes YYYY and YYYY-MM.
 const isDay = (v) => (parseDate(v) || []).length === 3;
+const EVIDENCE_RULE = 'evidence must be a short phrase (3-200 characters) copied from the page';
+const badEvidence = (v) => v !== undefined && !(isStr(v) && v.trim().length >= 3 && v.length <= 200);
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function err(msg) {
@@ -82,6 +84,7 @@ if (!isArr(d.references) || d.references.length === 0) {
     if (r.author !== undefined && !isStr(r.author)) err(`${at}.author must be a string, as a bibliography prints it ("Surname, Given; Surname, Given")`);
     if (r.issued !== undefined && !parseDate(r.issued)) err(`${at}.issued must be a real date, YYYY, YYYY-MM or YYYY-MM-DD, got ${JSON.stringify(r.issued)}`);
     if (r.lang !== undefined && !(isStr(r.lang) && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(r.lang))) err(`${at}.lang must be a language code such as "pt" or "pt-BR"`);
+    if (badEvidence(r.evidence)) err(`${at}.${EVIDENCE_RULE}`);
   });
 }
 
@@ -414,8 +417,8 @@ const AS_OF_PRINTED = [
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // every time zone's today
   const walk = (node, at) => {
     if (!node || typeof node !== 'object') return;
-    // Here, not with references[]: a site may keep a second list (olavo's philosophers).
-    if (/(^|\.)references\[\d+\]$/.test(at) && node.evidence !== undefined && !(isStr(node.evidence) && node.evidence.trim().length >= 3 && node.evidence.length <= 200)) err(`${at}.evidence must be a short phrase (3-200 characters) copied from the page`);
+    // The main list is checked above; a site may keep a second (olavo's philosophers).
+    if (/\.references\[\d+\]$/.test(at) && badEvidence(node.evidence)) err(`${at}.${EVIDENCE_RULE}`);
     if (!isArr(node) && node.asOf !== undefined) {
       if (!AS_OF_PRINTED.some((re) => re.test(at))) err(`${at ? `${at}.` : ''}asOf is not printed there; use it on a fact, event, figure, organization, disambiguation item, ladder rung or lineage node`);
       if (!isDay(node.asOf)) err(`${at}.asOf must be a real date, YYYY-MM-DD, got ${JSON.stringify(node.asOf)}`);
