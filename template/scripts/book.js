@@ -503,28 +503,32 @@ function readPdf(buf) {
   return { at, scale, count: page.size, fonts: [...new Set([...s.matchAll(/\/BaseFont\s*\/(?:[A-Z]{6}\+)?([^\s/<>[\]]+)/g)].map((m) => m[1]))] };
 }
 
+// Nothing here needs the desktop's keyring or the network, and waiting for either can hang.
+const QUIET = ['--password-store=basic', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions'];
+
 /**
  * Print, read where every anchor fell, print again with those numbers, until
  * they stop changing. Chromium cannot number a cross-reference itself, and it
  * ignores `break-before: right`, so blank pages are put in here too.
  */
 function print(book, htmlFile, pdfFile, chromium) {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'book-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'book-'));
   let pages = {}; let blanks = new Set(); let unsandboxed = [];
   try {
     for (let pass = 1; pass <= MAX_PASSES; pass += 1) {
       fs.writeFileSync(htmlFile, book.render(pages, blanks));
       fs.rmSync(pdfFile, { force: true });
       const run = () => spawnSync(chromium, ['--headless', '--disable-gpu', ...unsandboxed,
-        `--user-data-dir=${profile}`, '--no-pdf-header-footer', '--generate-pdf-document-outline', `--print-to-pdf=${pdfFile}`, pathToFileURL(htmlFile).href], { encoding: 'utf8', timeout: 120000 });
+        `--user-data-dir=${path.join(tmp, `profile${unsandboxed.length}`)}`, ...QUIET, '--no-pdf-header-footer', '--generate-pdf-document-outline', `--print-to-pdf=${pdfFile}`, pathToFileURL(htmlFile).href], { encoding: 'utf8', timeout: 60000 });
       let r = run();
       // Root, and Ubuntu's CI runners, cannot have Chromium's sandbox. The page is
-      // our own text and runs no script, so it prints without one there.
+      // our own text and runs no script, so it prints without one there. The failed
+      // start leaves its profile locked: the second one gets its own.
       if (!fs.existsSync(pdfFile) && !unsandboxed.length && /no usable sandbox|without --no-sandbox/i.test(r.stderr || '')) {
         unsandboxed = ['--no-sandbox'];
         r = run();
       }
-      if (!fs.existsSync(pdfFile)) throw new Error(`Chromium wrote no PDF (${chromium}): ${r.error ? r.error.message : (r.stderr || '').trim().slice(0, 500)}`);
+      if (!fs.existsSync(pdfFile)) throw new Error(`Chromium wrote no PDF (${chromium}): ${[r.error && r.error.message, (r.stderr || '').trim().slice(0, 500)].filter(Boolean).join('\n')}`);
       const pdf = readPdf(fs.readFileSync(pdfFile));
       const lost = book.anchors.filter((a) => !pdf.at[a]);
       if (lost.length) throw new Error(`the PDF does not say where these are: ${lost.slice(0, 5).join(', ')}`);
@@ -540,7 +544,7 @@ function print(book, htmlFile, pdfFile, chromium) {
       if (same) return { pages, passes: pass, ...pdf };
     }
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
   }
   throw new Error(`page numbers did not settle in ${MAX_PASSES} passes`);
 }
