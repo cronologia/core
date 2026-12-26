@@ -21,9 +21,12 @@ is the source of truth; everything under `docs/` is compiled output.
    Anything you cannot verify gets **flagged, never guessed**:
    `dateVerified: false`, `verified: false`, `"(to verify)"`. Contested
    characterizations are attributed, not asserted (`sourcing-rules` #2).
-   A new event or person gets a permanent `id` (`node scripts/add-ids.js`; read
-   what it proposes, and never change an id that is published). Name the people
-   who took part in `events[].figures`. A new reference gets `author`, `issued`
+   On sites built from the template, a new event or person gets a permanent `id`
+   (`node scripts/add-ids.js`; read what it proposes, and never change an id that
+   is published), and `events[].figures` names the people who took part. On
+   `fsspx` an id on a person also creates a page, so add ids to events only
+   (cronologia/fsspx#87). `fsp` and `glossary` have their own shapes: follow the
+   file. A new reference gets `author`, `issued`
    and `lang` where the source gives them, and `evidence`, a few words copied from
    the page, wherever we quote it.
    Cross-link shared terms with `[[term-id]]` instead of re-explaining them.

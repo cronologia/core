@@ -101,6 +101,8 @@ test('the validator checks the bibliographic fields', () => {
   const good = validate((d) => Object.assign(d.references[0], { author: 'Silva, Ana', issued: '1917', lang: 'pt-BR', evidence: 'three words here' }));
   assert.equal(good.ok, true, good.out);
   const { out } = validate((d) => Object.assign(d.references[0], { author: ['x'], issued: '2001-02-30', lang: 'Portuguese', evidence: '  a ' }));
+  const nested = validate((d) => { d.philosophers = { references: [{ id: 'z', evidence: 42 }] }; });
+  assert.match(nested.out, /philosophers\.references\[0\]\.evidence must be/, 'a second list of references too');
   for (const k of ['author', 'issued', 'lang', 'evidence']) assert.match(out, new RegExp(`references\\[0\\]\\.${k} must be`));
 });
 
@@ -149,6 +151,9 @@ test('the validator holds day-level claims to their year and the event to the cl
       { year: 1918, date: '1917-10-13', by: 'X', sources: src }, { year: 1918, date: '1918-02-30', by: 'X', sources: src },
       { year: 1918, date: '1918-03-02', toDate: '1918-03-01', by: 'X', sources: src }, { year: 1918, toDate: '1918-03-01', by: 'X', sources: src }];
   });
+  const month = (date) => validate((d) => { Object.assign(d.events[0], { date, dateClaims: CLAIMS.dateClaims.map((c) => ({ ...c, sources: src })) }); }).out;
+  assert.match(month('1917-05'), /events\[0\]\.date 1917-05 lies outside its dateClaims/);
+  assert.doesNotMatch(month('1917-10'), /lies outside/, 'a month that touches the claims is fine');
   assert.match(out, /events\[0\]\.date 1917-05-13 lies outside its dateClaims/);
   assert.match(out, /dateClaims\[0\]\.date 1917-10-13 is not in its year 1918/);
   assert.match(out, /dateClaims\[1\]\.date must be a real date/);
@@ -225,6 +230,8 @@ test('each event is classed by the references it cites', () => {
   const { totals, rows, max } = B.layoutSourcing({}, EVENTS, REFS);
   assert.deepEqual(totals, { kinds: 3, several: 1, single: 2, encyclopedia: 2, total: 8 });
   assert.equal(max, 4);
+  const alias = B.layoutSourcing({}, [{ year: 1900, sources: ['b1', 'https://b.org/1'] }], [{ id: 'b1', type: 'book', url: 'https://b.org/1' }]);
+  assert.equal(alias.totals.single, 1, 'an id and its own address are one source');
   assert.deepEqual(rows.map((r) => r.type), ['decade', 'break', 'decade'], 'gaps fall where the other figures put them');
 });
 

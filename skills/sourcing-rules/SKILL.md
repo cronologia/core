@@ -126,6 +126,9 @@ its own source.
 "–present" go out of date without anyone touching the file. Give the entry an
 `asOf` (YYYY-MM-DD), the day you checked it; the page prints it and the validator
 warns after six months. Bring it forward only after checking the source again.
+Only sites built from the template have the field, and only on the entries the
+validator names; anywhere else, and on `glossary` and `fsp`, write the date in
+the sentence.
 
 Operationally: after any data edit run `node scripts/validate-data.js`,
 `node build.js`, `node --test`, and commit the regenerated `docs/` in the same

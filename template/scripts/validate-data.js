@@ -82,7 +82,6 @@ if (!isArr(d.references) || d.references.length === 0) {
     if (r.author !== undefined && !isStr(r.author)) err(`${at}.author must be a string, as a bibliography prints it ("Surname, Given; Surname, Given")`);
     if (r.issued !== undefined && !parseDate(r.issued)) err(`${at}.issued must be a real date, YYYY, YYYY-MM or YYYY-MM-DD, got ${JSON.stringify(r.issued)}`);
     if (r.lang !== undefined && !(isStr(r.lang) && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(r.lang))) err(`${at}.lang must be a language code such as "pt" or "pt-BR"`);
-    if (r.evidence !== undefined && !(isStr(r.evidence) && r.evidence.trim().length >= 3 && r.evidence.length <= 200)) err(`${at}.evidence must be a short phrase (3-200 characters) copied from the page`);
   });
 }
 
@@ -179,10 +178,10 @@ else {
         // The same rule to the day, where the claims and the event go that far.
         const dated = ev.dateClaims.some((c) => c.date !== undefined);
         const sound = ev.dateClaims.every((c) => [c.date, c.toDate].every((x) => x === undefined || parseDate(x)));
-        if (dated && sound && isDay(ev.date)) {
+        if (dated && sound && isStr(ev.date) && ev.date.length > 4 && parseDate(ev.date)) {
           const spans = ev.dateClaims.map(claimSpan);
-          const [own] = dateSpan(ev.date);
-          if (own < Math.min(...spans.map((x) => x[0])) || own > Math.max(...spans.map((x) => x[1]))) err(`${at}.date ${ev.date} lies outside its dateClaims; place the event on a claimed date`);
+          const own = dateSpan(ev.date); // a month only has to touch the claims
+          if (own[1] < Math.min(...spans.map((x) => x[0])) || own[0] > Math.max(...spans.map((x) => x[1]))) err(`${at}.date ${ev.date} lies outside its dateClaims; place the event on a claimed date`);
         }
       }
     }
@@ -411,10 +410,12 @@ const AS_OF_PRINTED = [
   /^approvalLadder\.stages\[\d+\]$/,
   /^(lineage|episcopalLineage)\.trees\[\d+\]\.root(\.children\[\d+\])*$/,
 ];
-(function checkAsOf() {
+(function checkAsOfAndEvidence() {
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // every time zone's today
   const walk = (node, at) => {
     if (!node || typeof node !== 'object') return;
+    // Here, not with references[]: a site may keep a second list (olavo's philosophers).
+    if (/(^|\.)references\[\d+\]$/.test(at) && node.evidence !== undefined && !(isStr(node.evidence) && node.evidence.trim().length >= 3 && node.evidence.length <= 200)) err(`${at}.evidence must be a short phrase (3-200 characters) copied from the page`);
     if (!isArr(node) && node.asOf !== undefined) {
       if (!AS_OF_PRINTED.some((re) => re.test(at))) err(`${at ? `${at}.` : ''}asOf is not printed there; use it on a fact, event, figure, organization, disambiguation item, ladder rung or lineage node`);
       if (!isDay(node.asOf)) err(`${at}.asOf must be a real date, YYYY-MM-DD, got ${JSON.stringify(node.asOf)}`);
