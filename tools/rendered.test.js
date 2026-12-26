@@ -88,7 +88,7 @@ async function print(file, size) {
   const text = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' });
   const words = [...execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' })
     .matchAll(/<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">([^<]*)</g)]
-    .map((m) => ({ height: m[4] - m[2], right: +m[3], text: m[5] }));
+    .map((m) => ({ width: m[3] - m[1], right: +m[3], text: m[5] }));
   return { text: text.replace(/\s+/g, ' '), words };
 }
 
@@ -132,7 +132,19 @@ test('print, A4: the branch timeline\'s labels are readable', async () => {
   const { words } = await print(path.join(site(), 'en', 'index.html'), A4);
   const w = words.find((x) => x.text === 'late');
   assert.ok(w, 'the late branch is labelled');
-  assert.ok(w.height >= 7, `label box is ${w.height.toFixed(1)}pt high`);
+  // The type size, not the glyph box, whose height depends on the font: the
+  // word's printed width against its width at 100px in the same font.
+  const page = await browser.newPage();
+  await page.goto('file://' + path.join(site(), 'en', 'index.html'));
+  const per100 = await page.locator('.bt-label').first().evaluate((el) => {
+    const c = document.createElement('canvas').getContext('2d');
+    const st = getComputedStyle(el);
+    c.font = `${st.fontWeight} 100px ${st.fontFamily}`;
+    return c.measureText('late').width;
+  });
+  await page.close();
+  const pt = (w.width / per100) * 100;
+  assert.ok(pt >= 7, `labels print at ${pt.toFixed(1)}pt`);
 });
 
 test('the print-only figures stay off the screen', async () => {

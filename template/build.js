@@ -1076,17 +1076,20 @@ function renderBranchTimeline(bt, refNumById) {
   const axisBottom = height - BT_GEOM.padBottom + 16;
 
   // Paper scales the whole diagram to the page, and its text with it: a
-  // 1,336-unit diagram printed 5pt labels on A4 (core#145). One wider than a
+  // 1,336-unit diagram printed 4pt labels on A4 (core#145). One wider than a
   // page declares a print size that comes out near 7.5pt there, and a label
   // that would then pass the right edge is shifted back inside it.
-  const printFs = width > BT_PRINT_WIDTH ? Math.min(24, Math.round(width * 0.0145)) : 0;
+  const printFs = width > BT_PRINT_WIDTH ? Math.min(30, Math.round(width * 0.0175)) : 0;
   const shift = (x, text) => {
-    const over = Math.round(x + text.length * printFs * 0.58 - width);
+    const over = Math.round(x + text.length * printFs * 0.62 - width);
     return printFs && over > 0 ? ` style="--bt-dx:-${Math.min(over, x)}px"` : '';
   };
 
+  // At print size the closing year may need the room of the decade before it.
+  const lastX = ticks[ticks.length - 1].x;
+  const tight = (t) => (printFs && t.x < lastX && lastX - t.x < printFs * 2.8 ? ' bt-tight' : '');
   const tickMarks = ticks
-    .map((t) => `          <g class="bt-tick"><line x1="${t.x}" y1="${axisTop}" x2="${t.x}" y2="${axisBottom}"></line><text x="${t.x}" y="${height - 10}">${esc(t.year)}</text></g>`)
+    .map((t) => `          <g class="bt-tick${tight(t)}"><line x1="${t.x}" y1="${axisTop}" x2="${t.x}" y2="${axisBottom}"></line><text x="${t.x}" y="${height - 10}">${esc(t.year)}</text></g>`)
     .join('\n');
 
   const trunkMark = `          <g class="bt-line bt-trunk"><line x1="${trunk.x1}" y1="${trunk.y}" x2="${trunk.x2}" y2="${trunk.y}"></line><circle cx="${trunk.x1}" cy="${trunk.y}" r="5"></circle><text class="bt-label" x="${trunk.x1}" y="${trunk.y - 10}">${esc(trunk.label)} · ${esc(trunk.start)}</text></g>`;
@@ -2401,7 +2404,8 @@ function renderRiverRibbon(layout, t, named = false) {
   const H = TOP + nL * ROW + 16 * FS;
   const rowY = (k) => TOP + k * ROW + NAME;
   const rows = layout.lanes.map((l, k) => `<rect class="rv-row" x="0" y="${rowY(k)}" width="${layout.width}" height="${ROW - NAME - 2}"/>`).join('');
-  // One bar across all rows; in the named form one per row, clear of the names.
+  // One bar across all rows; in the named form one per row, clear of the names
+  // (as the highlight ticks are): a halo would put every name in the PDF twice.
   const breakSpans = named ? layout.lanes.map((l, k) => [rowY(k), ROW - NAME - 2]) : [[TOP, nL * ROW - 2]];
   const breaks = layout.columns.filter((c) => c.type === 'break')
     .flatMap((c) => breakSpans.map(([y, h]) => `<rect class="rv-brk" x="${r1f(c.x + c.w / 2 - 2)}" y="${y}" width="4" height="${h}"><title>${esc(t.spineBreakLabel(c.count, yearLabel(c.from, t), yearLabel(c.to, t)))}</title></rect>`)).join('');
@@ -2412,7 +2416,9 @@ function renderRiverRibbon(layout, t, named = false) {
     const x = Math.min(Math.max(it.x, w / 2), layout.width - w / 2);
     const text = x - w / 2 < hlEnd + 6 ? '' : `<text class="rv-hl" x="${r1f(x)}" y="${10 * FS}" text-anchor="middle">${esc(it.ev.highlight)}</text>`;
     if (text) hlEnd = x + w / 2;
-    return `<line class="rv-hl-tick" data-i="${it.i}" x1="${it.x}" x2="${it.x}" y1="${(text ? 12 : 2) * FS}" y2="${TOP + nL * ROW - 2}"/>${text}`;
+    const y1 = (text ? 12 : 2) * FS;
+    const spans = named ? [[y1, TOP - y1], ...breakSpans] : [[y1, TOP + nL * ROW - 2 - y1]];
+    return `${spans.map(([y, h]) => `<line class="rv-hl-tick" data-i="${it.i}" x1="${it.x}" x2="${it.x}" y1="${y}" y2="${y + h}"/>`).join('')}${text}`;
   }).join('');
   // Axis: the first and last year, and each side of every break.
   const marks = [];

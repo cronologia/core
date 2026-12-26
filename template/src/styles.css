@@ -801,6 +801,8 @@ sup.cite a[aria-expanded] { text-decoration: underline; }
      to stay readable (see renderBranchTimeline). */
   .branch-timeline-svg .bt-label { font-size: var(--bt-fs, 13px); transform: translateX(var(--bt-dx, 0)); }
   .branch-timeline-svg .bt-tick text { font-size: var(--bt-fs, 12px); }
+  .branch-timeline-svg .bt-tight text { display: none; }
+  .branch-timeline-svg { overflow: visible; }
   /* A storylines table too wide for the page prints as stacked blocks. */
   figure.sw-wide { break-inside: auto; page-break-inside: auto; }
   .sw-wide .viz-scroll { display: none; }
@@ -811,7 +813,7 @@ sup.cite a[aria-expanded] { text-decoration: underline; }
 .sw-print table.sw-grid tr > :first-child { width: 9rem; min-width: 0; text-align: left; background: none; }
 .sw-print .sw-cell a { padding: .2rem 0; }
 .sw-print th.sw-break-named { background: none; width: auto; font-size: .62rem; font-weight: 400; line-height: 1.25; }
-.rv-ribbon-print .rv-name { font-size: 18px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.rv-ribbon-print .rv-name { font-size: 18px; font-weight: 700; fill: var(--ink); }
 .rv-ribbon-print .rv-axis { font-size: 17px; }
 .rv-ribbon-print .rv-hl { font-size: 17px; }
 
