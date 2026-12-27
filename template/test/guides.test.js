@@ -15,8 +15,7 @@ const example = data('chronology.example.json');
 const isTemplate = example !== null && [null, example].includes(data('chronology.json'));
 
 test('no template placeholder is left in the guides', { skip: isTemplate }, () => {
-  const adrs = path.join(ROOT, 'adrs');
-  const files = ['AGENTS.md', 'README.md', 'context.md', ...(fs.existsSync(adrs) ? fs.readdirSync(adrs).map((f) => `adrs/${f}`) : [])]
+  const files = ['AGENTS.md', 'README.md', 'context.md', ...['adrs', 'adr'].flatMap((dir) => (fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).map((f) => `${dir}/${f}`) : []))]
     .filter((f) => f.endsWith('.md') && fs.existsSync(path.join(ROOT, f)));
   for (const f of files) {
     const left = fs.readFileSync(path.join(ROOT, f), 'utf8').match(/<Adapt\b[^>]*>|<SUBJECT>|template — adapt per project/);
