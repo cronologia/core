@@ -7,8 +7,9 @@
 #        browsers with relative colour syntax, and these two are the fallback)
 #
 # --hosted: the project will live in the portal's repository, as
-#        cronologia.github.io/projects/<id> (ADR-0012). The one difference is
-#        that the shared skills are not copied: the portal's own copy serves it.
+#        cronologia.github.io/projects/<id> (ADR-0012). Two differences:
+#        the shared skills are not copied (the portal's own copy serves it), and
+#        AGENTS.md gives the portal's build commands and says where docs/ goes.
 #
 # After running: write data/chronology.json (see template/data example and any
 # sibling project), README.md, AGENTS.md and context.md; then
@@ -58,6 +59,28 @@ sed -i "s/__ACCENT__/$ACCENT/; s/__ACCENT_DARK__/$DARK/; s/__ACCENT_SOFT__/$SOFT
 # repos of 2026-08-05 (cronologia/core#85). The workflow's skill drift check
 # fails a repo whose vendored copies are missing, so this is not optional.
 if [ "$HOSTED" = 1 ]; then
+  python3 - "$DEST" <<'PY'
+import pathlib, sys
+dest = pathlib.Path(sys.argv[1]).resolve()
+guide, slug = dest / "AGENTS.md", dest.name
+text = guide.read_text(encoding="utf-8")
+for old, new in [
+    ("compiles it into static HTML served by GitHub Pages.\n",
+     "compiles it into static HTML served by GitHub Pages. The project is hosted in\n"
+     f"the portal's repository, in `projects/{slug}/`: see `projects/README.md` there.\n"
+     f"While it is hosted, `docs/` is not committed, and the published copy is the\nportal's `/{slug}/`.\n"),
+    ("Change `data/chronology.json`, run\n   `node build.js`, commit the regenerated `docs/` in the same change.\n",
+     "Change `data/chronology.json`, then run\n"
+     "   `node build-projects.js && node build-chronology.js && node build-index.js`\n"
+     "   from the portal's root and commit the result with the data. `docs/` is\n"
+     f"   ignored here: the published copy is `/{slug}/` at the root.\n"),
+    ("CI fails if `docs/` drifts.", f"CI (`projects.yml` at the root) fails if `/{slug}/` drifts."),
+]:
+    if text.count(old) != 1:
+        sys.exit(f"error: AGENTS.md no longer has the text --hosted rewrites: {old!r}")
+    text = text.replace(old, new)
+guide.write_text(text, encoding="utf-8")
+PY
   echo "Template instantiated in $DEST (accent $ACCENT); it uses the portal's skills."
 else
   python3 "$HERE/sync-skills.py" "$DEST"

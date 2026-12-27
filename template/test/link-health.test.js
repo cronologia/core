@@ -273,3 +273,46 @@ test('only text is read as text', () => {
   assert.equal(textKind('text/plain'), 'plain');
   for (const t of ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/png']) assert.equal(textKind(t), null, t);
 });
+
+// ---- one reference, end to end (core#171) -----------------------------------
+/** Check https://page.org/a; `head` and `get` answer it: a Response, or an Error to throw. */
+async function probe(t, head, get, stored, title = 'The Rule of Saint Benedict') {
+  t.mock.method(globalThis, 'fetch', async (url, opts = {}) => {
+    if (url.includes('archive.org')) return new Response('{}');
+    const answer = opts.method === 'HEAD' ? head : get;
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
+  return checkReference({ id: 'r', url: 'https://page.org/a', title }, 'ua', stored);
+}
+const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html' } });
+
+test('a page that says "not found" with status 200 is noticed without a redirect', async (t) => {
+  for (const said of ['Page not found', 'Página não encontrada - Jornal', 'Página no encontrada']) {
+    const r = await probe(t, html(null), html(`<title>${said}</title>`));
+    assert.equal(r.verdict, 'suspect', said);
+    assert.equal(r.soft404, true);
+  }
+  assert.equal((await probe(t, html(null), html('<title>Home</title>'))).verdict, 'ok', 'a vague title alone proves nothing');
+  assert.equal((await probe(t, html(null), html('<title>A Grave Error, by X</title>'), undefined, 'A Grave Error')).verdict, 'ok', 'the work is called that');
+});
+
+test('a GET that says the page is gone overrules a HEAD that said 200; a refusal does not', async (t) => {
+  assert.equal((await probe(t, html(null), html('', 404))).verdict, 'dead');
+  assert.equal((await probe(t, html(null), html('', 403))).verdict, 'ok');
+  assert.equal((await probe(t, html(null), new Error('reset'))).verdict, 'ok');
+});
+
+test('HEAD 404 with a GET that never answers is inconclusive, not dead', async (t) => {
+  const r = await probe(t, html(null, 404), new Error('timed out'));
+  assert.equal(r.verdict, 'inconclusive');
+  assert.match(r.note, /HEAD 404.*timed out/);
+});
+
+test('a snapshot already recorded counts when the lookup finds none', async (t) => {
+  const stored = { archiveUrl: 'https://web.archive.org/web/20260101000000/https://page.org/a', timestamp: '20260101000000' };
+  const r = await probe(t, html(null, 404), html('', 404), stored);
+  assert.equal(r.verdict, 'dead');
+  assert.deepEqual(r.snapshot, { exists: true, archiveUrl: stored.archiveUrl, timestamp: stored.timestamp });
+  assert.equal(r.priorityArchive, false);
+});

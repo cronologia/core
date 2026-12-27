@@ -39,7 +39,7 @@ test('renderLineageNode matches the fsspx markup exactly when no edge is typed',
   assert.equal(
     renderLineageNode({ name: 'X', detail: 'd', status: 's', sources: ['ref-a'] }, refs),
     '<li><span class="tree-node"><strong>X</strong> <span class="tree-detail">d</span>' +
-    '<sup class="cite"><a href="#ref-1" title="Reference 1">[1]</a></sup></span>' +
+    '<sup class="cite"><a href="#ref-1">[1]</a></sup></span>' +
     '<div class="tree-status">s</div></li>'
   );
   assert.equal(renderLineageNode({ name: 'Y' }, refs), '<li><span class="tree-node"><strong>Y</strong></span></li>');
@@ -320,4 +320,19 @@ test('renderPage accepts the original fsspx key episcopalLineage as an alias', (
   const html = renderPage({ ...baseData, episcopalLineage: { note: 'n', trees: [plainTree] } }, {});
   assert.match(html, /<section id="lineage">/);
   assert.match(html, /<h2>Episcopal genealogy<\/h2>/);
+});
+
+test('default headings and labels are in the language of the page (core#171)', () => {
+  const src = ['r'];
+  const d = {
+    meta: { title: 'T', subtitle: 'S', description: 'D', lastUpdated: '2026-01-01', language: 'en', dataQualityNote: 'n' },
+    facts: [], events: [{ year: 1970, title: 'E', text: 'x', dateVerified: true, sources: src }], figures: [], organizations: [],
+    disambiguation: { items: [] }, references: [{ id: 'r', title: 'R', url: 'https://example.org/', publisher: 'P', type: 'web' }],
+  };
+  d.lineage = { note: 'N', trees: [{ title: 'T', root: { name: 'A', sources: src, children: [{ name: 'B', edge: 'indirect', sources: src }] } }] };
+  d.branchTimeline = { end: 2000, trunk: { label: 'Trunk', start: 1950, sources: src }, branches: [{ label: 'B', year: 1970, sources: src }] };
+  d.numbersChart = { unitNote: 'U', series: [{ label: 'S', sourceLabel: 'Q', unit: 'x', sources: src, points: [{ year: 1, value: 1, display: '1' }] }] };
+  const pt = renderPage(d, {}, { lang: 'pt' });
+  for (const s of ['Genealogia episcopal', 'Consagração ou iniciação direta', 'Referência ou associação indireta', 'Linha do tempo das divisões', '>Divisões<', '>Números<']) assert.ok(pt.includes(s), s);
+  for (const s of ['Episcopal genealogy', 'Direct consecration', 'Indirect reference', 'Divisions', '>Numbers<', '>Genealogy<']) assert.ok(!pt.includes(s), s);
 });

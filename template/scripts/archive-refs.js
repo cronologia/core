@@ -102,7 +102,9 @@ async function redirectChain(url, max = 6) {
     }
     const loc = res.headers.get('location');
     if (!(res.status >= 300 && res.status < 400 && loc)) break;
-    cur = new URL(loc, cur).href;
+    // A malformed address ends the chain. Left to throw, it ended the whole run
+    // before the snapshots already made were written (core#171).
+    try { cur = new URL(loc, cur).href; } catch { break; }
     if (chain.includes(cur) || cur === url) break;
     chain.push(cur);
   }
@@ -198,13 +200,19 @@ async function savePage(url) {
   return found === 'inconclusive' ? 'inconclusive' : found;
 }
 
-function loadArchives() {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(ARCHIVES_FILE, 'utf8'));
-    return parsed && typeof parsed.snapshots === 'object' && parsed.snapshots ? parsed : { snapshots: {} };
-  } catch {
-    return { snapshots: {} };
+/** The stored snapshots, or none when there is no file yet. A damaged file stops
+ *  the run: read as empty, it would be replaced and the record lost (core#171). */
+function readArchives(file) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return { snapshots: {} };
+    throw e;
   }
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (e) {
+    throw new Error(`${path.basename(file)} is not valid JSON (${e.message}). Nothing was written; repair the file first.`);
+  }
+  return parsed && typeof parsed.snapshots === 'object' && parsed.snapshots ? parsed : { snapshots: {} };
 }
 
 function writeArchives(archives) {
@@ -261,7 +269,7 @@ function collectReferences(data) {
 async function main() {
   const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   const references = collectReferences(data);
-  const archives = loadArchives();
+  const archives = readArchives(ARCHIVES_FILE);
 
   let saves = 0;
   let looked = 0;
@@ -386,4 +394,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { wbEncode, selfArchived, hopCandidates, collectReferences };
+module.exports = { wbEncode, selfArchived, hopCandidates, redirectChain, readArchives, collectReferences };

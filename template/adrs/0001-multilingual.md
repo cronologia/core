@@ -30,8 +30,9 @@ truth, GitHub Pages hosting.
    are filled by *authoring* the translations (assistant or human) and
    committing them — `scripts/translate.js --stats` reports what still needs one;
    an env-configured MT service is an optional convenience, never required.
-   Every non-English page shows a "machine-translated; English is authoritative"
-   banner — necessary because the content is often contested and attributed.
+   Every non-English page shows a banner that says how it was translated (machine,
+   written by the assistant, or reviewed by a person; read from the cache's
+   `_meta`) and that English is authoritative — necessary because the content is often contested and attributed.
 5. **Data-level localization.** `build.js` translates the *data* through a
    key-based walk (`TRANSLATABLE_KEYS`) before rendering, so every renderer —
    chronology, genealogy, branch-timeline, numbers-chart, glossary links — is

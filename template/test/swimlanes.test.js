@@ -204,3 +204,11 @@ test('an instruction is a separate, screen-only string in every locale', () => {
     assert.ok(html.includes(`<span class="screen-only">${t.swHint}</span>`));
   }
 });
+
+test('an event without a lane still fills its decade: no gap is claimed there', () => {
+  const events = [ev(1900, ['alpha']), ev(1930, undefined), ev(1960, ['alpha'])];
+  const sw = layoutSwimlanes(THREADS, events);
+  assert.deepStrictEqual(sw.columns, layoutChronologySpine({}, events).cells.map(({ type, decade, count, from, to }) => (
+    type === 'break' ? { type, count, from, to } : { type, decade })));
+  assert.ok(sw.columns.some((c) => c.decade === 1930));
+});
