@@ -213,11 +213,11 @@ test('an ampersand in a page reference is part of the reference', () => {
 });
 
 test('a figure that cites a bare address prints the address', () => {
-  const url = 'https://www.example.net/a/page?x=1&y=2';
+  const url = "https://www.example.net/a/page?x=1&y=2/O'Reilly";
   const r = run((s) => { s.data.meta.threads.lanes[0].sources = ['bob', url]; });
   assert.deepEqual(r.errors, []);
   const text = r.render({}).replace(/<wbr>/g, '');
-  assert.match(text, /\[example\.net\/a\/page\?x=1&amp;y=2\]/);
+  assert.match(text, /\[example\.net\/a\/page\?x=1&amp;y=2\/O&#39;Reilly\]/);
   assert.doesNotMatch(text, /\[web\]/);
 });
 

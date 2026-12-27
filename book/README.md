@@ -7,7 +7,7 @@ its own when the books do.
 
 | File | What it is |
 |---|---|
-| `template.js` | Draws every page type, the 11 standard figures and the cover, from the sites' data: `node book/template.js --out DIR --pages 320`. It fails if a label runs off the page or touches another. Needs the `playwright` package and the sibling checkouts. |
+| `template.js` | Draws every page type, the 11 standard figures and the cover, from the sites' data: `node book/template.js --out DIR --pages 320`. It fails if a label runs off the page or the cover, or touches another. Needs the `playwright` package and the sibling checkouts. |
 | `PROMPTS.md` | Ready-to-paste prompts for Gemini. Written by `images.js`. |
 
 The compiler that makes a real book from a site is `template/scripts/book.js`
@@ -46,16 +46,16 @@ The estimate takes 220 words an event, measured on the two draft chapters.
 
 ## The standard figures
 
-| # | Figure | Answers | Data | In the compiler? |
+| # | Figure | Answers | Data | In the compiler today |
 |---|---|---|---|---|
 | 1 | The book on one page | When does each chapter happen? | `book.json`, `events` | partly (`ribbon`) |
 | 2 | Document card | What does this paper say, and what does it not? | written by hand | no |
-| 3 | Ladder of judgement | Who judged, when, with what result? | `approvalLadder` | yes, new drawing |
-| 4 | Estimates | How many, according to whom? | `numbersChart` | yes, new drawing |
-| 5 | Divisions | Who left whom, and when? | `branchTimeline` | yes, new drawing |
-| 6 | Lineage | Who initiated or formed whom? | `lineage` | yes, new drawing |
-| 7 | Map | Where? | `events[].place`, `places.json` | yes, new drawing |
-| 8 | Sources by decade | How well is this sourced? | `sourcing` | yes, new drawing |
+| 3 | Ladder of judgement | Who judged, when, with what result? | `approvalLadder` | the site's drawing, not this one |
+| 4 | Estimates | How many, according to whom? | `numbersChart` | the site's drawing, not this one |
+| 5 | Divisions | Who left whom, and when? | `branchTimeline` | the site's drawing, not this one |
+| 6 | Lineage | Who initiated or formed whom? | `lineage` | the site's drawing, not this one |
+| 7 | Map | Where? | `placesMap`, `events[].place`, `places.json` | the site's drawing, not this one |
+| 8 | Sources by decade | How well is this sourced? | `sourcing` | the site's drawing, not this one |
 | 9 | Disputed date | Which dates are proposed, by whom? | `dateClaims` | no |
 | 10 | Cases side by side | How do the cases compare? | several `approvalLadder` | no |
 | 11 | People and events | Who was there? | `events[].figures` | no |

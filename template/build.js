@@ -2583,6 +2583,14 @@ function renderRiverRibbon(layout, t, named = false) {
   });
   const last = mark(layout.items[layout.items.length - 1]);
   marks.push(last);
+  // Two ends too close for both names move apart, so that neither is lost.
+  const first = marks[0];
+  const over = first.x + first.w / 2 + 8 - (last.x - last.w / 2);
+  if (first.label !== last.label && over > 0) {
+    first.x = r1f(Math.max(first.x - over / 2 - 0.1, first.w / 2));
+    last.x = r1f(Math.min(first.x + first.w / 2 + 8.2 + last.w / 2, layout.width - last.w / 2));
+    first.x = r1f(Math.max(Math.min(first.x, last.x - last.w / 2 - 8.2 - first.w / 2), first.w / 2));
+  }
   const seen = new Set(); let lastEnd = -Infinity;
   const axis = marks.filter((m) => {
     // One label per year: a segment holding a single year puts that year on

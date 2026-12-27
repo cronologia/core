@@ -77,6 +77,10 @@ test('isSoftRedirect flags redirects to unrelated content but not clean same-URL
   assert.equal(isSoftRedirect({ redirected: true, expectedTitle: 'Grupo de Puebla Declaración', actualTitle: 'Declaración del Grupo de Puebla' }), false);
   // Not-found title even without a redirect -> suspect.
   assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'X', actualTitle: '404 Not Found' }), true);
+  // A work called "Error" is exempt under its own name only.
+  assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: 'A Grave Error, by X' }), false);
+  assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: '404 Not Found' }), true);
+  assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: 'Error 404' }), true);
   // Same URL, no title to compare -> never cry wolf.
   assert.equal(isSoftRedirect({ redirected: true, expectedTitle: 'X', actualTitle: '' }), false);
   assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'X', actualTitle: 'Y' }), false);

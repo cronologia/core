@@ -8,8 +8,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-// The template itself has only the example dataset, and its placeholders are its purpose.
-const isTemplate = fs.existsSync(path.join(ROOT, 'data', 'chronology.example.json')) && !fs.existsSync(path.join(ROOT, 'data', 'chronology.json'));
+// The template itself has only the example dataset (its CI copies that into place),
+// and its placeholders are its purpose.
+const data = (f) => { try { return fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'); } catch (e) { return null; } };
+const example = data('chronology.example.json');
+const isTemplate = example !== null && [null, example].includes(data('chronology.json'));
 
 test('no template placeholder is left in the guides', { skip: isTemplate }, () => {
   const adrs = path.join(ROOT, 'adrs');

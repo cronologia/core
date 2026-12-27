@@ -173,7 +173,8 @@ function compile({ data, dict = {}, archives = {}, plan, prose, lang, draft = fa
   for (const id of events.keys()) if (!place.has(id)) fail(`event "${id}" is in no chapter and is not left out with a reason`);
 
   /** An address without its scheme, which may break after any separator. */
-  const bareUrl = (url) => esc(url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')).replace(/([/?&=.-])/g, '$1<wbr>').replace(/&<wbr>amp;/g, '&amp;<wbr>');
+  const bareUrl = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+    .split(/(?<=[/?&=.-])/).map(esc).join('<wbr>');
 
   // ---- figures ------------------------------------------------------------
   const cited = new Set(); // every reference the book uses

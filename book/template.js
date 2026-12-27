@@ -295,14 +295,16 @@ const interior = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title
  * KDP: bleed .125 in outside; spine = pages x .0025 in on cream paper; spine
  * text needs 79 pages and .0625 in free on each side. */
 const VOL = [['I', 'Uma geração católica se divide', '#6e1f2c', 'K1'], ['II', 'A opção pelos pobres', '#9a4a12', 'K2'], ['III', 'A tradição perene', '#1d5c4d', 'K3'], ['IV', 'O que a Igreja julgou', '#27457f', 'K4'], ['', 'Os Cavaleiros de Colombo', '#7a5b12', 'K5'], ['', 'As relíquias de Cristo', '#4b2e6b', 'K6']];
-const spine = Math.max(0, Math.round(PAGES * 0.0025 * 1000) / 1000); const cw = 0.125 * 2 + 12 + spine; const ch = 9.25;
+const spine = Math.max(0, Math.round(PAGES * 0.0025 * 1000) / 1000); // Spine type: as large as the clear width allows, and none when under 7 points.
+const spineType = Math.min(15, Math.floor(((spine - 0.125) * 72) / 1.4 * 10) / 10);
+const cw = 0.125 * 2 + 12 + spine; const ch = 9.25;
 const front = ([n, t, , k]) => `<p class="k">Cronologia${n ? ` · Volume ${n}` : ''}</p><h1>${t}</h1><div class="art"><b>${k}</b><span>arte da capa</span></div>`;
 const cover = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Modelo da capa</title><style>${FONTS}*{box-sizing:border-box;font-family:SS;print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:${cw}in ${ch}in;margin:0}body{margin:0}
-.w{position:relative;width:${cw}in;height:${ch}in;background:#27457f;color:#fff;overflow:hidden}.b,.f,.s{position:absolute;top:.125in;height:9in}.b{left:.125in;width:6in;padding:.75in .7in}.s{left:6.125in;width:${spine}in;display:flex;align-items:center;justify-content:center}.s span{writing-mode:vertical-rl;font-size:15pt;font-weight:600;white-space:nowrap}.s em{font-style:normal;font-weight:400;font-size:11pt;margin-top:.35in}
+.w{position:relative;width:${cw}in;height:${ch}in;background:#27457f;color:#fff;overflow:hidden}.b,.f,.s{position:absolute;top:.125in;height:9in}.b{left:.125in;width:6in;padding:.75in .7in}.s{left:6.125in;width:${spine}in;display:flex;align-items:center;justify-content:center}.s span{writing-mode:vertical-rl;font-size:${spineType}pt;font-weight:600;white-space:nowrap}.s em{font-style:normal;font-weight:400;font-size:.75em;margin-top:.35in}
 .f{left:${6.125 + spine}in;width:6in;padding:.7in .6in}.k{margin:0;font-size:13pt;letter-spacing:.02em}.f h1{font-size:43pt;line-height:1.05;margin:.12in 0 .1in;font-weight:600}.f .st{font-size:15pt;line-height:1.3;margin:0 0 .3in}.art{aspect-ratio:5/4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f3ecdc;color:#222;font-size:10pt;text-align:center}.art b{font-size:22pt}
 .b p{font-size:12pt;line-height:1.5;margin:0 0 .16in}.b .q{font-size:20pt;line-height:1.25;font-weight:600;margin-bottom:.25in}.bar{position:absolute;right:.25in;bottom:.25in;width:2in;height:1.2in;background:#fff;color:#444;font-size:8pt;display:flex;align-items:center;justify-content:center;text-align:center}
 .pg{break-after:page}.all{width:${cw}in;height:${ch}in;background:#e9e5da;display:grid;grid-template-columns:repeat(3,2.55in);gap:.3in .55in;justify-content:center;align-content:center}.mini{width:2.55in;height:3.83in;color:#fff;padding:.27in .24in;box-shadow:0 2pt 7pt #0005}.mini .k{font-size:7pt}.mini h1{font-size:17pt;line-height:1.1;margin:.05in 0 .12in;font-weight:600;height:.78in}</style>
-<div class="w pg"><div class="b"><p class="q">Quem contou, quando escreveu e quem julgou.</p><p>[Texto da quarta capa: três frases. Primeira: a pergunta do livro. Segunda: o que ele mostra que outros não mostram. Terceira: o que ele não decide.]</p><p>[Autor em uma frase.]</p><div class="bar">código de barras<br>(o KDP coloca aqui)</div></div>${PAGES >= 80 ? '<div class="s"><span>O que a Igreja julgou<em> &nbsp; Cronologia IV</em></span></div>' : ''}<div class="f"><p class="k">Cronologia · Volume IV</p><h1>O que a Igreja julgou</h1><p class="st">Aparições relatadas, seus documentos e seus juízes</p><div class="art"><b>K4</b><span>arte da capa · 5:4 · mínimo 1440 × 1152 px</span></div><p class="k" style="margin-top:.25in">[Nome do autor]</p></div></div>
+<div class="w pg"><div class="b"><p class="q">Quem contou, quando escreveu e quem julgou.</p><p>[Texto da quarta capa: três frases. Primeira: a pergunta do livro. Segunda: o que ele mostra que outros não mostram. Terceira: o que ele não decide.]</p><p>[Autor em uma frase.]</p><div class="bar">código de barras<br>(o KDP coloca aqui)</div></div>${PAGES >= 80 && spineType >= 7 ? '<div class="s"><span>O que a Igreja julgou<em> &nbsp; Cronologia IV</em></span></div>' : ''}<div class="f"><p class="k">Cronologia · Volume IV</p><h1>O que a Igreja julgou</h1><p class="st">Aparições relatadas, seus documentos e seus juízes</p><div class="art"><b>K4</b><span>arte da capa · 5:4 · mínimo 1440 × 1152 px</span></div><p class="k" style="margin-top:.25in">[Nome do autor]</p></div></div>
 <div class="all">${VOL.map((v) => `<div class="mini" style="background:${v[2]}">${front(v)}</div>`).join('')}</div>`;
 
 (async () => {
@@ -316,11 +318,18 @@ const cover = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Mo
       // Nothing may run past its page, and no two labels of a figure may touch.
       const faults = await page.evaluate(() => {
         const bad = [];
+        // The cover: every text inside its own panel, clear of the trim and the folds.
+        document.querySelectorAll('.w .b, .w .f, .w .s, .mini').forEach((panel) => {
+          const b = panel.getBoundingClientRect(); const spine = panel.matches('.s'); const gap = spine ? 6 : 12;
+          const t = [...panel.querySelectorAll('h1, p, .art, .bar, .s > span')].filter((e) => !e.closest('.art') || e.matches('.art')).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return [e, e.matches('.art, .bar') ? e.getBoundingClientRect() : g.getBoundingClientRect()]; });
+          for (const [e, r] of t) if (r.left < b.left + gap || r.right > b.right - gap || r.top < b.top + 12 || r.bottom > b.bottom - 12) bad.push(`cover: "${e.textContent.slice(0, 40)}" runs out`);
+          t.forEach(([a, x], k) => t.slice(k + 1).forEach(([c, y]) => { if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 6 && y.top < x.bottom - 6) bad.push(`cover: "${a.textContent.slice(0, 30)}" touches "${c.textContent.slice(0, 30)}"`); }));
+        });
         document.querySelectorAll('.pg:not(.w)').forEach((p, i) => {
           const b = p.getBoundingClientRect(); const cs = getComputedStyle(p);
           for (const e of p.querySelectorAll('svg text, p, td, dd, li, .slot, .card')) {
             if (e.closest('.colophon')) continue; const r = e.getBoundingClientRect();
-            if (r.right > b.right - parseFloat(cs.paddingRight) + 2 || r.bottom > b.bottom - 40) bad.push(`page ${i + 1}: "${e.textContent.slice(0, 40)}" runs out`);
+            if (r.left < b.left + parseFloat(cs.paddingLeft) - 2 || r.top < b.top + 24 || r.right > b.right - parseFloat(cs.paddingRight) + 2 || r.bottom > b.bottom - 40) bad.push(`page ${i + 1}: "${e.textContent.slice(0, 40)}" runs out`);
           }
           const t = [...p.querySelectorAll('svg text')].map((e) => [e, e.getBoundingClientRect()]);
           t.forEach(([a, x], k) => t.slice(k + 1).forEach(([c, y]) => { if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 3.5 && y.top < x.bottom - 3.5) bad.push(`page ${i + 1}: "${a.textContent.slice(0, 30)}" touches "${c.textContent.slice(0, 30)}"`); }));

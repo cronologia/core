@@ -160,12 +160,18 @@ function looksLikeNotFound(title) {
 /**
  * Soft-404 heuristic. `redirected` says the request landed somewhere other than
  * the requested URL. We flag SUSPECT when the live title reads as a not-found
- * page (unless the work itself is called something like that), or when the request redirected AND the title no longer overlaps the
- * declared reference title (below `threshold`). A same-URL 200 with a good
+ * page (unless that is the title of the work itself), or when the request
+ * redirected AND the title no longer overlaps the declared reference title (below `threshold`). A same-URL 200 with a good
  * title is never flagged.
  */
 function isSoftRedirect({ redirected, expectedTitle, actualTitle, threshold = 0.2 }) {
-  if (looksLikeNotFound(actualTitle) && !looksLikeNotFound(expectedTitle)) return true;
+  if (looksLikeNotFound(actualTitle)) {
+    // "A Grave Error" may be the work's own name; "404 Not Found" is not.
+    const live = titleTokens(actualTitle);
+    const own = [...titleTokens(expectedTitle)];
+    const named = looksLikeNotFound(expectedTitle) && own.filter((w) => live.has(w)).length > own.length / 2;
+    if (!named) return true;
+  }
   if (!redirected) return false;
   const sim = titleSimilarity(expectedTitle, actualTitle);
   if (sim === null) return false; // no titles to compare — don't cry wolf
@@ -501,7 +507,7 @@ async function checkReference(ref, userAgent, stored) {
       const g = await httpRequest(url, { method: 'GET', range: true, userAgent, wantBody: true });
       // Without a redirect, only an answer about the page counts: a refusal of
       // the second request does not take back the first one's 200.
-      if (g.ok && (r.redirected || classifyStatus(g.status) !== 'inconclusive')) { result.status = g.status; result.finalUrl = g.finalUrl; result.redirected = g.redirected; r = g; verdict = classifyStatus(g.status); }
+      if (g.ok && (r.redirected || classifyStatus(g.status) !== 'inconclusive')) { result.method = 'GET'; result.status = g.status; result.finalUrl = g.finalUrl; result.redirected = g.redirected; r = g; verdict = classifyStatus(g.status); }
     }
     if (r.body) result.pageTitle = extractTitle(r.body);
     if (verdict === 'ok' && isSoftRedirect({ redirected: result.redirected, expectedTitle: ref.title, actualTitle: result.pageTitle })) {
