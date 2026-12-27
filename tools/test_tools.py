@@ -1911,18 +1911,22 @@ class TestPublishedDrift(unittest.TestCase):
         self.assertFalse(result["stale"])
 
     def test_a_project_hosted_in_the_portal_is_compared_with_the_portals_folder(self):
-        # ADR-0012: the slug has no repository, and /<slug>/ is a portal folder.
+        # ADR-0012: projects/<slug>/ decides, and /<slug>/ holds the pages.
+        asked = []
+
         def fake(url, timeout=30):
-            if "/cronologia/cdv/main/docs/" in url:
-                return (404, b"")
-            if "/cronologia.github.io/main/cdv/en/index.html" in url:
-                return (200, b"page")
-            return (200, b"page") if not self.is_source(url) else (404, b"")
+            asked.append(url)
+            if "/projects/" in url:
+                return (200, b"") if "/projects/cdv/build.js" in url else (404, b"")
+            return (200, b"same")
         self.pd.fetch = fake
-        result = self.pd.check_target(*self.pd.targets_for("cdv")[0])
-        self.assertEqual(result["verdict"], "current")
-        self.assertIn("/main/cdv/en/", result["sourceUrl"])
-        self.assertEqual(self.pd.check_target(*self.pd.targets_for("cdv")[1])["verdict"], "unreachable")
+        self.assertFalse(self.pd.check_site("cdv", grace=0)["stale"])
+        self.assertTrue(any("/cronologia.github.io/main/cdv/en/index.html" in u for u in asked))
+        self.assertFalse(any("/cronologia/cdv/main/" in u for u in asked))
+        # Any other site is compared with its own docs/, missing pages included.
+        asked.clear()
+        self.pd.check_site("tl", grace=0)
+        self.assertTrue(any("/cronologia/tl/main/docs/en/index.html" in u for u in asked))
 
     def test_differing_bytes_are_stale(self):
         # The whole point of the tool: this case must fail, not be tolerated.

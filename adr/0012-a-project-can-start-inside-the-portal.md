@@ -20,9 +20,10 @@ repository, in a generic way, and move it to its own repository later.
 2. **It is served at `/<id>/`**, the address a repository named `<id>` would have.
    The portal's `build-projects.js` copies the project's `docs/` there, and CI
    fails when the copy is out of date. Moving a project changes no address.
-3. **The folder is the only switch.** The portal, `build-drift.py` and
-   `published-drift.py` look in a project's own repository first or in the
-   portal's folder, whichever has it. There is no list of hosted projects.
+3. **The folder is the only switch.** While `projects/<id>/` exists, the portal,
+   `build-drift.py` and `published-drift.py` read the project from there, even if
+   a repository of the same name has been created. When the folder goes, they
+   read the repository. There is no list of hosted projects.
 4. **Two things are not duplicated.** A hosted project carries no copy of the
    shared skills, because the portal's serve it, and its own `docs/` is not committed,
    because `/<id>/` is.

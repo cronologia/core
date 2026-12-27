@@ -157,7 +157,7 @@ def css_block(css, marker):
 
 
 def read_local(root, repo, path):
-    if repo != PORTAL_REPO and not os.path.isdir(os.path.join(root, repo)):
+    if os.path.isfile(os.path.join(root, PORTAL_REPO, "projects", repo, "build.js")):
         repo, path = PORTAL_REPO, hosted_path(repo, path)
     try:
         with open(os.path.join(root, repo, path), encoding="utf-8") as fh:
@@ -185,13 +185,21 @@ def hosted_path(repo, path):
     return path if path == SKILLS_MANIFEST else f"projects/{repo}/{path}"
 
 
+_hosted = {}
+
+
+def is_hosted(repo, timeout=30):
+    """Is the project a folder of the portal's repository? Asked once per project."""
+    if repo not in _hosted:
+        _hosted[repo] = fetch_raw(PORTAL_REPO, f"projects/{repo}/build.js", timeout) is not None
+    return _hosted[repo]
+
+
 def read_remote(repo, path, timeout=30):
-    """A site's file from its own repository, or from the portal's projects/<repo>/."""
-    text = fetch_raw(repo, path, timeout)
-    # A file can be missing from a repository that exists; build.js never is.
-    if text is None and repo != PORTAL_REPO and fetch_raw(repo, "build.js", timeout) is None:
+    """A site's file from the portal's projects/<repo>/ if it is there, else from its repository."""
+    if repo != PORTAL_REPO and is_hosted(repo, timeout):
         return fetch_raw(PORTAL_REPO, hosted_path(repo, path), timeout)
-    return text
+    return fetch_raw(repo, path, timeout)
 
 
 def check_site(read, tpl):

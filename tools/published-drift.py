@@ -103,14 +103,22 @@ def discover_slugs(timeout=30):
     return sorted(found)
 
 
-def targets_for(slug):
+def is_hosted(slug, timeout=30):
+    """Is this project a folder of the portal's repository (core ADR-0012)?"""
+    return fetch("%s%s/main/projects/%s/build.js" % (RAW_BASE, PORTAL_SLUG, slug), timeout=timeout)[0] == 200
+
+
+def targets_for(slug, hosted=False):
     """[(label, served_url, raw_url)] for one site.
 
     The portal serves the domain root and keeps its pages at the repo root; a
-    project site lives under /<slug>/ and keeps them in docs/.
+    project site lives under /<slug>/ and keeps them in docs/, unless the portal
+    hosts it: then its pages are the portal's folder /<slug>/.
     """
     if slug == PORTAL_SLUG:
         base, prefix = SITE_BASE, "%s/main/" % PORTAL_SLUG
+    elif hosted:
+        base, prefix = "%s%s/" % (SITE_BASE, slug), "%s/main/%s/" % (PORTAL_SLUG, slug)
     else:
         base, prefix = "%s%s/" % (SITE_BASE, slug), "%s/main/docs/" % slug
     out = []
@@ -119,21 +127,10 @@ def targets_for(slug):
     return out
 
 
-def hosted_raw_url(raw_url):
-    """The same page of a project hosted in the portal's repository (core
-    ADR-0012): its pages are the portal's folder /<slug>/, not <slug>'s docs/."""
-    m = re.match(re.escape(RAW_BASE) + r"([^/]+)/main/docs/(.+)$", raw_url)
-    return "%s%s/main/%s/%s" % (RAW_BASE, PORTAL_SLUG, m.group(1), m.group(2)) if m else None
-
-
 def check_target(label, served_url, raw_url, timeout=30):
     """One page -> a result dict. `stale` is only True on a real mismatch."""
     s_status, s_body = fetch(served_url, timeout=timeout)
     r_status, r_body = fetch(raw_url, timeout=timeout)
-    if r_status == 404 and hosted_raw_url(raw_url):
-        h_status, h_body = fetch(hosted_raw_url(raw_url), timeout=timeout)
-        if h_status == 200:
-            raw_url, r_status, r_body = hosted_raw_url(raw_url), h_status, h_body
     result = {"page": label, "servedUrl": served_url, "sourceUrl": raw_url,
               "servedStatus": s_status, "sourceStatus": r_status,
               "servedBytes": len(s_body), "sourceBytes": len(r_body)}
@@ -156,10 +153,11 @@ def check_site(slug, timeout=30, grace=90, sleep=time.sleep):
     The re-check exists so a run that merely raced an in-flight deploy does not
     cry wolf; it is skipped entirely when nothing looked wrong.
     """
-    results = [check_target(*t, timeout=timeout) for t in targets_for(slug)]
+    targets = targets_for(slug, hosted=slug != PORTAL_SLUG and is_hosted(slug, timeout=timeout))
+    results = [check_target(*t, timeout=timeout) for t in targets]
     if grace and any(r["stale"] for r in results):
         sleep(grace)
-        results = [check_target(*t, timeout=timeout) for t in targets_for(slug)]
+        results = [check_target(*t, timeout=timeout) for t in targets]
         for r in results:
             r["rechecked"] = True
     return {"repo": slug, "pages": results, "stale": any(r["stale"] for r in results)}

@@ -43,28 +43,31 @@ def site(build=TPL_BUILD, decl=None, river="RIVER", css=TPL_CSS):
 
 class BuildDrift(unittest.TestCase):
     def test_a_project_hosted_in_the_portal_is_read_from_its_folder(self):
-        # ADR-0012: no repository of that name, so projects/<id>/ in the portal.
+        # ADR-0012: projects/<id>/build.js in the portal is what decides.
         portal = bd.PORTAL_REPO
         files = {(portal, "projects/cdv/build.js"): "hosted", (portal, bd.SKILLS_MANIFEST): "skills",
-                 ("tfp", "build.js"): "own"}
+                 ("cdv", "build.js"): "too early", ("tfp", "src/cite.js"): "own"}
         real, bd.fetch_raw = bd.fetch_raw, lambda repo, path, timeout=30: files.get((repo, path))
+        bd._hosted.clear()
         try:
             self.assertEqual(bd.read_remote("cdv", "build.js"), "hosted")
             self.assertEqual(bd.read_remote("cdv", bd.SKILLS_MANIFEST), "skills")
-            self.assertEqual(bd.read_remote("tfp", "build.js"), "own")
-            # Missing from a repository that exists: missing, not looked for elsewhere.
-            files[(portal, "projects/tfp/src/cite.js")] = "wrong"
-            self.assertIsNone(bd.read_remote("tfp", "src/cite.js"))
+            self.assertIsNone(bd.read_remote("cdv", "src/cite.js"))
+            self.assertEqual(bd.read_remote("tfp", "src/cite.js"), "own")
+            self.assertIsNone(bd.read_remote("tfp", "build.js"))   # a missing build stays NO-BUILD
         finally:
             bd.fetch_raw = real
+            bd._hosted.clear()
 
     def test_a_hosted_project_is_read_from_a_sibling_checkout_too(self):
         with tempfile.TemporaryDirectory() as root:
-            os.makedirs(os.path.join(root, bd.PORTAL_REPO, "projects", "cdv"))
-            with open(os.path.join(root, bd.PORTAL_REPO, "projects", "cdv", "build.js"), "w") as fh:
-                fh.write("hosted")
+            for repo, path, text in ((bd.PORTAL_REPO, "projects/cdv/build.js", "hosted"), ("tfp", "build.js", "own")):
+                os.makedirs(os.path.dirname(os.path.join(root, repo, path)))
+                with open(os.path.join(root, repo, path), "w") as fh:
+                    fh.write(text)
             self.assertEqual(bd.read_local(root, "cdv", "build.js"), "hosted")
             self.assertIsNone(bd.read_local(root, "cdv", "src/cite.js"))
+            self.assertEqual(bd.read_local(root, "tfp", "build.js"), "own")
 
     def kinds(self, read):
         return sorted(k for k, _ in bd.check_site(read, tpl()))
