@@ -24,7 +24,7 @@ test('two ends close together keep both their years, apart', () => {
     const svg = renderRiverRibbon(layout, UI.en, named);
     const at = [...svg.matchAll(/class="rv-axis" x="([\d.]+)"[^>]*>(\d+)</g)].map((m) => [m[2], Number(m[1])]);
     assert.deepEqual(at.map((a) => a[0]), ['1909', '1910'], `named: ${named}`);
-    assert.ok(at[1][1] - at[0][1] >= 24.8 + 8, `apart: ${at}`);
+    assert.ok(at[1][1] - at[0][1] >= 24.8 * (named ? 1.8 : 1) + 8, `apart: ${at}`);
   }
 });
 

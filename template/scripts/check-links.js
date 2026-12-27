@@ -168,9 +168,11 @@ function isSoftRedirect({ redirected, expectedTitle, actualTitle, threshold = 0.
   if (looksLikeNotFound(actualTitle)) {
     // "A Grave Error" may be the work's own name; "404 Not Found" is not.
     const live = titleTokens(actualTitle);
-    const own = [...titleTokens(expectedTitle)];
-    const named = looksLikeNotFound(expectedTitle) && own.filter((w) => live.has(w)).length > own.length / 2;
-    if (!named) return true;
+    const own = titleTokens(expectedTitle);
+    const named = looksLikeNotFound(expectedTitle) && [...own].filter((w) => live.has(w)).length > own.size / 2;
+    // ... nor is what is left of "A Grave Error - 404 Not Found" without the name.
+    const rest = String(actualTitle).split(/\s+/).filter((w) => ![...titleTokens(w)].some((x) => own.has(x))).join(' ');
+    if (!named || looksLikeNotFound(rest)) return true;
   }
   if (!redirected) return false;
   const sim = titleSimilarity(expectedTitle, actualTitle);
@@ -187,6 +189,7 @@ function isSoftRedirect({ redirected, expectedTitle, actualTitle, threshold = 0.
  *                    treats both as "HEAD blocked" and retries with GET, so
  *                    calling them dead contradicted its own probe logic)
  *   408 / 5xx      -> 'inconclusive' (transient server-side)
+ *   416            -> 'inconclusive' (it refused the slice, not the page)
  *   other 4xx      -> 'dead'
  *   0 / falsy      -> 'inconclusive' (never reached — network error/timeout)
  */
@@ -194,7 +197,7 @@ function classifyStatus(status) {
   if (!status) return 'inconclusive';
   if (status >= 200 && status < 300) return 'ok';
   if (status === 403 || status === 429 || status === 408) return 'inconclusive';
-  if (status === 405 || status === 501) return 'inconclusive';
+  if (status === 405 || status === 416 || status === 501) return 'inconclusive';
   if (status >= 500) return 'inconclusive';
   if (status >= 400) return 'dead';
   if (status >= 300) return 'ok'; // a final 3xx (redirects are followed) — treat as reachable

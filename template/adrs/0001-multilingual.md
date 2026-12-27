@@ -32,7 +32,7 @@ truth, GitHub Pages hosting.
    an env-configured MT service is an optional convenience, never required.
    Every non-English page shows a banner that says how it was translated (machine,
    written by the assistant, or reviewed by a person; read from the cache's
-   `_meta`) and that English is authoritative — necessary because the content is often contested and attributed.
+   `_meta`; a cache that does not say is called assistant-written) and that English is authoritative — necessary because the content is often contested and attributed.
 5. **Data-level localization.** `build.js` translates the *data* through a
    key-based walk (`TRANSLATABLE_KEYS`) before rendering, so every renderer —
    chronology, genealogy, branch-timeline, numbers-chart, glossary links — is

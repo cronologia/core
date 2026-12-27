@@ -198,7 +198,7 @@ function compile({ data, dict = {}, archives = {}, plan, prose, lang, draft = fa
     // A figure may cite a bare address, printed on the web as a link called
     // "[web]". Paper has no links, so the address itself is printed.
     const urls = [];
-    html = html.replace(/<a href="(https?:[^"]*)"[^>]*>\[web\]<\/a>/g, (m, url) => `[⟪url:${urls.push(url.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')) - 1}⟫]`);
+    html = html.replace(/<a href="(https?:[^"]*)"[^>]*>\[web\]<\/a>/g, (m, url) => `[⟪url:${urls.push(url.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')) - 1}⟫]`);
     // The section wrapper and its heading belong to the web page, and so do links.
     html = html.replace(/<\/?section\b[^>]*>/g, '').replace(/<h2\b[^>]*>[\s\S]*?<\/h2>/, '')
       .replace(/<span class="screen-only">[\s\S]*?<\/span>/g, '')

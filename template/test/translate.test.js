@@ -12,21 +12,22 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 
 /** Run the script over the texts One and Two; `answer` is the service's reply. */
-function run(t, { cache, answer, args = ['pt'] }) {
+function run(t, { cache, answer, texts = ['One', 'Two'], later, args = ['pt'] }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'translate-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, 'scripts')); fs.mkdirSync(path.join(dir, 'data', 'i18n'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'scripts', 'translate.js'), path.join(dir, 'scripts', 'translate.js'));
-  fs.writeFileSync(path.join(dir, 'build.js'), "module.exports = { collectTranslatable: () => ['One', 'Two'] };\n");
+  fs.writeFileSync(path.join(dir, 'build.js'), `module.exports = { collectTranslatable: () => ${JSON.stringify(texts)} };\n`);
   fs.writeFileSync(path.join(dir, 'data', 'chronology.json'), '{}');
   const file = path.join(dir, 'data', 'i18n', 'pt.json');
   if (cache !== undefined) fs.writeFileSync(file, typeof cache === 'string' ? cache : JSON.stringify(cache));
   fs.writeFileSync(path.join(dir, 'fake.js'), `
+    let calls = 0;
     require('https').request = (url, opts, cb) => ({ on() {}, write() {}, end() {
       const res = new (require('events'))();
       res.statusCode = ${answer ? answer.status : 200};
       cb(res);
-      res.emit('data', ${JSON.stringify(answer ? answer.body : '')}); res.emit('end');
+      res.emit('data', calls++ && ${JSON.stringify(later || '')} || ${JSON.stringify(answer ? answer.body : '')}); res.emit('end');
     } });`);
   const env = { ...process.env, TRANSLATE_ENDPOINT: answer ? 'https://mt.example/' : '' };
   const r = spawnSync(process.execPath, ['-r', './fake.js', 'scripts/translate.js', ...args], { cwd: dir, encoding: 'utf8', env });
@@ -72,4 +73,11 @@ test('new machine translations take away the "reviewed by a person" mark', (t) =
   assert.equal(added._meta.humanReviewed, false);
   const kept = JSON.parse(run(t, { cache: REVIEWED }).text);
   assert.equal(kept._meta.humanReviewed, true, 'a run that adds nothing keeps it');
+});
+
+test('a refused batch does not throw away the ones before it', (t) => {
+  const texts = Array.from({ length: 21 }, (_, i) => `Text ${i}`);
+  const r = run(t, { texts, answer: { status: 200, body: JSON.stringify({ translatedText: texts.slice(0, 20).map((s) => `${s} pt`) }) }, later: '{"translatedText":[]}' });
+  assert.equal(r.code, 1, r.out);
+  assert.equal(Object.keys(JSON.parse(r.text).strings).length, 20);
 });

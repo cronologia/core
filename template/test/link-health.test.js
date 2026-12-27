@@ -81,6 +81,8 @@ test('isSoftRedirect flags redirects to unrelated content but not clean same-URL
   assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: 'A Grave Error, by X' }), false);
   assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: '404 Not Found' }), true);
   assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: 'Error 404' }), true);
+  assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'A Grave Error', actualTitle: 'A Grave Error — 404 Not Found' }), true);
+  assert.equal(classifyStatus(416), 'inconclusive', 'a refused range is not a missing page');
   // Same URL, no title to compare -> never cry wolf.
   assert.equal(isSoftRedirect({ redirected: true, expectedTitle: 'X', actualTitle: '' }), false);
   assert.equal(isSoftRedirect({ redirected: false, expectedTitle: 'X', actualTitle: 'Y' }), false);
