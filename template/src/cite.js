@@ -40,8 +40,11 @@
     var top = below + pop.offsetHeight > window.innerHeight - 8 && r.top - 6 - pop.offsetHeight > 8
       ? r.top - 6 - pop.offsetHeight
       : below;
+    // Never past the bottom edge: a long note scrolls inside the preview
+    // (the stylesheet keeps it no taller than the screen).
+    top = Math.max(8, Math.min(top, window.innerHeight - pop.offsetHeight - 8));
     pop.style.left = left + 'px';
-    pop.style.top = Math.max(8, top) + 'px';
+    pop.style.top = top + 'px';
   }
 
   function open(marker, n) {
@@ -65,16 +68,32 @@
     pop.appendChild(body);
     pop.appendChild(foot);
     pop.setAttribute('aria-label', head.textContent);
+    // From the keyboard a second marker can open while the first preview still
+    // shows. Close that one first, and focus the marker before showing: the
+    // browser gives the focus back, on Escape, to what had it at that moment.
+    if (pop.matches(':popover-open')) pop.hidePopover();
+    collapse();
     opener = marker;
+    marker.focus({ preventScroll: true });
     pop.showPopover();
+    marker.setAttribute('aria-expanded', 'true');
+    pop.scrollTop = 0;
     place(marker);
     var first = pop.querySelector('a');
     if (first) first.focus({ preventScroll: true });
     return true;
   }
 
+  function collapse() {
+    var marks = document.querySelectorAll('sup.cite a[aria-expanded]');
+    for (var i = 0; i < marks.length; i++) marks[i].removeAttribute('aria-expanded');
+  }
+
+  // The event comes late: by then another marker may have opened the preview.
   pop.addEventListener('toggle', function (e) {
-    if (e.newState === 'closed' && opener) {
+    if (e.newState !== 'closed' || pop.matches(':popover-open')) return;
+    collapse();
+    if (opener) {
       var o = opener;
       opener = null;
       if (pop.contains(document.activeElement) || document.activeElement === document.body) o.focus({ preventScroll: true });
@@ -89,24 +108,9 @@
     if (!a) return;
     var n = a.getAttribute('href').slice(5);
     if (opener === a && pop.matches(':popover-open')) { pop.hidePopover(); e.preventDefault(); return; }
-    if (open(a, n)) {
-      e.preventDefault();
-      a.setAttribute('aria-expanded', 'true');
-    }
+    if (open(a, n)) e.preventDefault();
   });
 
-  pop.addEventListener('toggle', function (e) {
-    if (e.newState === 'closed') {
-      var marks = document.querySelectorAll('sup.cite a[aria-expanded]');
-      for (var i = 0; i < marks.length; i++) marks[i].removeAttribute('aria-expanded');
-    }
-  });
-
-  // The markers' English title ("Reference 3") duplicated the popover and was
-  // untranslated on es/pt pages; the popover now carries the localized label.
   var marks = document.querySelectorAll('sup.cite a[href^="#ref-"]');
-  for (var j = 0; j < marks.length; j++) {
-    marks[j].removeAttribute('title');
-    marks[j].setAttribute('aria-haspopup', 'dialog');
-  }
+  for (var j = 0; j < marks.length; j++) marks[j].setAttribute('aria-haspopup', 'dialog');
 })();

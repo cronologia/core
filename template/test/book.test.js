@@ -185,3 +185,43 @@ test('this site\'s own book compiles as a draft', { skip: !fs.existsSync(planFil
     assert.deepEqual(r.errors, [], lang);
   }
 });
+
+test('a date range is written out, whatever form the dataset uses', () => {
+  const said = { pt: B.UI.pt, en: B.UI.en, es: B.UI.es };
+  for (const [lang, value, want] of [
+    ['pt', '1919-04-28 – 1919-06-15', '28 de abril a 15 de junho de 1919'],
+    ['es', '1919-04-28/06-15', '28 de abril al 15 de junio de 1919'],
+    ['en', '1919-04-28/1919-06-15', '28 April to 15 June 1919'],
+    ['pt', '1972-11-15/22', '15 a 22 de novembro de 1972'],
+    ['es', '1972-11-01/22', '1 al 22 de noviembre de 1972'],
+    ['pt', '2020-04/07', 'abril a julho de 2020'],
+    ['es', '2020-04/07', 'abril a julio de 2020'],
+    ['en', '2016-07/2017-10', 'July 2016 to October 2017'],
+    ['pt', '1938-12-30/1939-01-01', '30 de dezembro de 1938 a 1º de janeiro de 1939'],
+    // Not ranges of real dates, or already readable: unchanged.
+    ['pt', '1925/1927', '1925/1927'], ['pt', '1980–1993', '1980–1993'], ['pt', 'c. 1732', 'c. 1732'],
+    ['pt', '1919-06-15/04-28', '1919-06-15/04-28'], ['pt', '1919-02-28/31', '1919-02-28/31'],
+  ]) assert.equal(B.formatDate(value, said[lang]), want, `${lang} ${value}`);
+  const r = run((s) => { s.data.events[0].date = '1901-02-03/05'; });
+  assert.match(r.render({}), /3 a 5 de fevereiro de 1901/);
+});
+
+test('an ampersand in a page reference is part of the reference', () => {
+  const r = run(addProse('More. [@ann, plates A & B; @cat, "x" & y]'));
+  assert.deepEqual(r.errors, []);
+  assert.match(r.render({}), /plates A &amp; B\.[^\n]*“x” &amp; y\./);
+});
+
+test('a figure that cites a bare address prints the address', () => {
+  const url = "https://www.example.net/a/page?x=1&y=2/O'Reilly";
+  const r = run((s) => { s.data.meta.threads.lanes[0].sources = ['bob', url]; });
+  assert.deepEqual(r.errors, []);
+  const text = r.render({}).replace(/<wbr>/g, '');
+  assert.match(text, /\[example\.net\/a\/page\?x=1&amp;y=2\/O&#39;Reilly\]/);
+  assert.doesNotMatch(text, /\[web\]/);
+});
+
+test('a copy kept under another address says so', () => {
+  const archives = { 'https://example.org/ann': { archiveUrl: 'https://web.archive.org/web/20260101000000/https://example.org/new', timestamp: '20260101000000', via: 'https://example.org/new' } };
+  assert.match(run(() => {}, { archives }).render({}), /arquivado em 1º de janeiro de 2026<\/a> \(cópia do endereço para o qual o link redireciona\)/);
+});

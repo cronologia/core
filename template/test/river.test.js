@@ -155,3 +155,13 @@ test('the ribbon axis prints each year once', () => {
   assert.deepEqual(labels, [...new Set(labels)], `repeated axis label in ${labels.join(', ')}`);
 });
 
+test('the ribbon writes each year under its own tick', () => {
+  const evs = [1978, 1980, 2003, 2026].map((year, i) => ({ year, title: `E${i}`, sources: [REF] }));
+  const layout = layoutRiver([...evs, { year: 1700, title: 'Old', sources: [REF] }]);
+  const html = renderRiver(evs.concat({ year: 1700, title: 'Old', sources: [REF] }), undefined, new Map([[REF, 1]]), UI.en);
+  const at = Object.fromEntries([...html.matchAll(/<text class="rv-axis" x="([\d.]+)"[^>]*>([^<]*)</g)].map((m) => [m[2], +m[1]]));
+  const tick = (year) => layout.items.find((it) => it.ev.year === year).x;
+  assert.equal(at[1978], tick(1978));
+  // Near an edge the words stay inside the picture, at most half their width away.
+  for (const year of [1700, 2026]) assert.ok(Math.abs(at[year] - tick(year)) <= 13, `${year}: ${at[year]} against ${tick(year)}`);
+});

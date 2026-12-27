@@ -245,6 +245,51 @@ test('the lead is hidden only on the chronology page, on a phone screen', async 
   assert.ok((await print(home, A5)).text.includes(lead), 'A5: the chronology page');
 });
 
+/* The scripts a reader meets on the page (core#171). */
+test('a citation preview stays on a short screen, and the keyboard keeps its place', async () => {
+  const data = fixture();
+  data.references[0].publisherNote = 'A long note about this source. '.repeat(60);
+  const dir = build('cite', data);
+  const page = await browser.newPage({ viewport: { width: 640, height: 320 } });
+  await page.goto('file://' + path.join(dir, 'en', 'index.html'));
+  const marks = page.locator('.rv-e sup.cite a');
+  const state = () => page.evaluate(() => {
+    const p = document.getElementById('cite-pop'); const r = p.getBoundingClientRect();
+    return { open: p.matches(':popover-open'), top: r.top, bottom: r.bottom, scrolls: p.scrollHeight > p.clientHeight, expanded: document.querySelectorAll('sup.cite a[aria-expanded]').length };
+  });
+  await marks.nth(0).focus();
+  await page.keyboard.press('Enter');
+  let s = await state();
+  assert.ok(s.open && s.top >= 0 && s.bottom <= 320, `on the screen: ${JSON.stringify(s)}`);
+  assert.ok(s.scrolls, 'the long note scrolls inside the preview');
+  // A second marker, from the keyboard, while the first preview still shows.
+  await marks.nth(1).evaluate((a) => { a.focus(); a.click(); });
+  await page.waitForTimeout(100);
+  s = await state();
+  assert.equal(s.open, true);
+  assert.equal(s.expanded, 1, 'one marker says it is open');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  s = await state();
+  assert.deepEqual([s.open, s.expanded], [false, 0]);
+  assert.equal(await marks.nth(1).evaluate((a) => a === document.activeElement), true, 'Escape returns to the marker that opened it');
+  await page.close();
+});
+
+test('a search with no result does not go on naming the years being read', async () => {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  await page.goto('file://' + path.join(site(), 'en', 'index.html'));
+  const status = page.locator('.rv-status');
+  const reading = await status.getAttribute('data-reading');
+  await page.locator('.rv-e').nth(12).scrollIntoViewIfNeeded();
+  await page.waitForFunction((w) => document.querySelector('.rv-status').textContent.includes(w), reading);
+  await page.locator('.rv-find input').fill('zzzz no such event');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.rv-empty').isVisible(), true);
+  assert.ok(!(await status.textContent()).includes(reading), await status.textContent());
+  await page.close();
+});
+
 /* The book (core#157): the compiler itself refuses a book that Chromium had to
  * shrink or that used another typeface, so a clean exit already says both. What
  * is checked here is that every printed page number is the right one. */

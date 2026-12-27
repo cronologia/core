@@ -183,6 +183,12 @@ const UI = {
     // The archive-copy link in the reference list; was hardcoded English on
     // every localized page.
     archivedLabel: 'archived',
+    // Added when the copy is of the address the cited one redirects to.
+    archivedVia: 'copy of the address the link redirects to',
+    // Default headings of the figures whose data may name their own (core#171).
+    lineageHeading: 'Episcopal genealogy', lineageNav: 'Genealogy',
+    lineageDirect: 'Direct consecration/initiation', lineageIndirect: 'Indirect reference/association',
+    btHeading: 'Divisions timeline', btNav: 'Divisions', ncHeading: 'Numbers', ncNav: 'Numbers',
     refTypes: {
       news: 'news', academic: 'academic', archive: 'archive', official: 'official',
       encyclopedia: 'encyclopedia', web: 'web', corpus: 'corpus', database: 'database',
@@ -192,6 +198,8 @@ const UI = {
     // Dates written out (formatDate): "26 December 2026".
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     dateDay: (d, m, y) => `${d} ${m} ${y}`, dateMonth: (m, y) => `${m} ${y}`,
+    // The start of a range that ends in the same year, and the word between the two.
+    dateDayMonth: (d, m) => `${d} ${m}`, dateDayOnly: (d) => String(d), dateRange: (a, b) => `${a} to ${b}`,
     // A present-tense statement says when it was true (core#148).
     asOf: (date) => `as of ${date}`,
     srcHeading: 'About the data', srcNav: 'About the data',
@@ -288,6 +296,10 @@ const UI = {
     // link back to the full list.
     citeLabel: 'Referencia', citeAll: 'Todas las referencias',
     archivedLabel: 'archivado',
+    archivedVia: 'copia de la dirección a la que redirige el enlace',
+    lineageHeading: 'Genealogía episcopal', lineageNav: 'Genealogía',
+    lineageDirect: 'Consagración o iniciación directa', lineageIndirect: 'Referencia o asociación indirecta',
+    btHeading: 'Línea de tiempo de las divisiones', btNav: 'Divisiones', ncHeading: 'Números', ncNav: 'Números',
     refTypes: {
       news: 'prensa', academic: 'académico', archive: 'archivo', official: 'oficial',
       encyclopedia: 'enciclopedia', web: 'web', corpus: 'corpus', database: 'base de datos',
@@ -296,6 +308,7 @@ const UI = {
     },
     months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
     dateDay: (d, m, y) => `${d} de ${m} de ${y}`, dateMonth: (m, y) => `${m} de ${y}`,
+    dateDayMonth: (d, m) => `${d} de ${m}`, dateDayOnly: (d) => String(d), dateRange: (a, b, days) => `${a} ${days ? 'al' : 'a'} ${b}`,
     asOf: (date) => `situación al ${date}`,
     srcHeading: 'Sobre los datos', srcNav: 'Sobre los datos',
     srcIntro: 'En cuántas fuentes se apoya cada período. Cada acontecimiento cuenta una vez, en la columna que describe las referencias citadas para él.',
@@ -394,6 +407,10 @@ const UI = {
     // link back to the full list.
     citeLabel: 'Referência', citeAll: 'Todas as referências',
     archivedLabel: 'arquivado',
+    archivedVia: 'cópia do endereço para o qual o link redireciona',
+    lineageHeading: 'Genealogia episcopal', lineageNav: 'Genealogia',
+    lineageDirect: 'Consagração ou iniciação direta', lineageIndirect: 'Referência ou associação indireta',
+    btHeading: 'Linha do tempo das divisões', btNav: 'Divisões', ncHeading: 'Números', ncNav: 'Números',
     refTypes: {
       news: 'imprensa', academic: 'acadêmico', archive: 'arquivo', official: 'oficial',
       encyclopedia: 'enciclopédia', web: 'web', corpus: 'corpus', database: 'banco de dados',
@@ -402,6 +419,7 @@ const UI = {
     },
     months: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
     dateDay: (d, m, y) => `${d === 1 ? '1º' : d} de ${m} de ${y}`, dateMonth: (m, y) => `${m} de ${y}`,
+    dateDayMonth: (d, m) => `${d === 1 ? '1º' : d} de ${m}`, dateDayOnly: (d) => (d === 1 ? '1º' : String(d)), dateRange: (a, b) => `${a} a ${b}`,
     asOf: (date) => `situação em ${date}`,
     srcHeading: 'Sobre os dados', srcNav: 'Sobre os dados',
     srcIntro: 'Em quantas fontes cada período se apoia. Cada acontecimento conta uma vez, na coluna que descreve as referências citadas para ele.',
@@ -849,10 +867,33 @@ function parseDate(value) {
   return y > 0 && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d ? parts : null;
 }
 
-/** A partial ISO date written out in the page's language; other text unchanged. */
+/**
+ * [start, end] of a range of days or months, or null. The datasets write the
+ * end in full or without what it shares with the start: 1919-04-28/06-15,
+ * 1972-11-15/22, 2020-04/07, 1919-04-28 – 1919-06-15 (core#168).
+ */
+function parseDateRange(value) {
+  const m = typeof value === 'string' && /^(\d{4}-\d{2}(?:-\d{2})?)(?:\/| ?– ?)([\d-]+)$/.exec(value);
+  if (!m || m[2].length > m[1].length) return null;
+  const end = m[1].slice(0, m[1].length - m[2].length) + m[2];
+  const [a, b] = [parseDate(m[1]), parseDate(end)];
+  return a && b && a.length === b.length && end > m[1] ? [a, b] : null;
+}
+
+/** A partial ISO date, or a range of them, written out in the page's language; other text unchanged. */
 function formatDate(value, ui) {
   const p = parseDate(value);
   const t = ui || UI.en;
+  const r = p || !t.months ? null : parseDateRange(value);
+  if (r) {
+    const [a, b] = r;
+    const iso = (x) => [String(x[0]).padStart(4, '0'), ...x.slice(1).map((n) => String(n).padStart(2, '0'))].join('-');
+    const month = t.months[a[1] - 1];
+    const start = a[0] !== b[0] ? formatDate(iso(a), t)
+      : a.length === 2 ? month
+        : a[1] !== b[1] ? t.dateDayMonth(a[2], month) : t.dateDayOnly(a[2]);
+    return t.dateRange(start, formatDate(iso(b), t), a.length === 3);
+  }
   if (!p || p.length === 1 || !t.months) return String(value);
   const month = t.months[p[1] - 1];
   return p.length === 2 ? t.dateMonth(month, p[0]) : t.dateDay(p[2], month, p[0]);
@@ -926,7 +967,7 @@ function renderCites(sources, refNumById) {
     .map((s) => {
       if (refNumById.has(s)) {
         const n = refNumById.get(s);
-        return `<a href="#ref-${n}" title="Reference ${n}">[${n}]</a>`;
+        return `<a href="#ref-${n}">[${n}]</a>`;
       }
       if (/^https?:\/\//.test(s)) {
         return `<a href="${esc(s)}" rel="noopener noreferrer" target="_blank">[web]</a>`;
@@ -1044,12 +1085,10 @@ function lineageHasIndirectEdges(lineage) {
  * Edge-type legend (solid vs dashed). Rendered only when the data actually
  * uses an indirect edge, so edge-free datasets keep today's fsspx look.
  */
-function renderLineageLegend(lineage) {
+function renderLineageLegend(lineage, ui) {
   if (!lineageHasIndirectEdges(lineage)) return '';
-  const labels = Object.assign(
-    { direct: 'Direct consecration/initiation', indirect: 'Indirect reference/association' },
-    lineage.edgeLegend
-  );
+  const t = ui || UI.en;
+  const labels = Object.assign({ direct: t.lineageDirect, indirect: t.lineageIndirect }, lineage.edgeLegend);
   return `
       <div class="lineage-legend">
         <span class="legend-item"><span class="legend-swatch legend-direct"></span>${esc(labels.direct)}</span>
@@ -1074,8 +1113,8 @@ ${renderLineageNode(t.root, refNumById, ui)}
       </div>`)
     .join('\n');
   return `    <section id="lineage">
-      <h2>${esc(lineage.heading || 'Episcopal genealogy')}</h2>
-      <p class="section-intro">${esc(lineage.note)}</p>${renderLineageLegend(lineage)}
+      <h2>${esc(lineage.heading || (ui || UI.en).lineageHeading)}</h2>
+      <p class="section-intro">${esc(lineage.note)}</p>${renderLineageLegend(lineage, ui)}
 ${branches}
     </section>
 
@@ -1168,7 +1207,7 @@ function layoutBranchTimeline(bt) {
 }
 
 /** Render the branch-timeline section (static SVG + cited caption), or ''. */
-function renderBranchTimeline(bt, refNumById) {
+function renderBranchTimeline(bt, refNumById, ui) {
   const layout = layoutBranchTimeline(bt);
   if (!layout) return '';
   const { width, height, trunk, branches, ticks } = layout;
@@ -1212,7 +1251,7 @@ function renderBranchTimeline(bt, refNumById) {
     }),
   ].join('\n');
 
-  const heading = bt.heading || 'Divisions timeline';
+  const heading = bt.heading || (ui || UI.en).btHeading;
   return `    <section id="branch-timeline">
       <h2>${esc(heading)}</h2>
       ${bt.note ? `<p class="section-intro">${esc(bt.note)}</p>` : ''}
@@ -1334,7 +1373,7 @@ ${rows}
     .map((s) => `            <li><strong>${esc(s.label)}</strong>${u.ncCaptionMeta(esc(s.sourceLabel), esc(s.unit))}${renderCites(s.sources, refNumById)}</li>`)
     .join('\n');
 
-  const heading = nc.heading || 'Numbers';
+  const heading = nc.heading || u.ncHeading;
   return `    <section id="numbers-chart">
       <h2>${esc(heading)}</h2>
       ${nc.note ? `<p class="section-intro">${esc(nc.note)}</p>` : ''}
@@ -1833,7 +1872,9 @@ function layoutSwimlanes(threads, events) {
   if (tagged.length === 0) return null;
 
   const collapseAfter = collapseAfterOf(threads);
-  const present = new Set(tagged.map((e) => decadeBucket(e.year)));
+  // Every dated event, tagged or not: a column the figure leaves out is read as
+  // "nothing recorded", and the spine beside it would show the event (core#171).
+  const present = new Set(withYear.map((e) => decadeBucket(e.year)));
   const columns = decadeColumns(present, collapseAfter);
 
   let maxCell = 0;
@@ -2525,26 +2566,41 @@ function renderRiverRibbon(layout, t, named = false) {
   }).join('');
   // Axis: the first and last year, and each side of every break.
   const marks = [];
-  const first = layout.items[0].ev.year; const last = layout.items[layout.items.length - 1].ev.year;
-  marks.push({ x: 0, label: yearLabel(first, t), anchor: 'start' });
+  // Each label stands under its own event's tick, moved only as far as the
+  // edges of the picture require (core#171).
+  const mark = (it) => {
+    const label = yearLabel(it.ev.year, t);
+    const w = label.length * 6.2 * FS;
+    return { label, w, x: r1f(Math.min(Math.max(it.x, w / 2), layout.width - w / 2)) };
+  };
+  marks.push(mark(layout.items[0]));
   layout.columns.forEach((c, i) => {
     if (c.type !== 'break') return;
     const prev = layout.items.filter((it) => it.decade < c.from).pop();
     const next = layout.items.find((it) => it.decade > c.to);
-    if (prev && i > 0) marks.push({ x: c.x, label: yearLabel(prev.ev.year, t), anchor: 'end' });
-    if (next) marks.push({ x: c.x + c.w, label: yearLabel(next.ev.year, t), anchor: 'start' });
+    if (prev && i > 0) marks.push(mark(prev));
+    if (next) marks.push(mark(next));
   });
-  marks.push({ x: layout.width, label: yearLabel(last, t), anchor: 'end' });
+  const last = mark(layout.items[layout.items.length - 1]);
+  marks.push(last);
+  // Two ends too close for both names move apart, so that neither is lost.
+  const first = marks[0];
+  const over = first.x + first.w / 2 + 8 - (last.x - last.w / 2);
+  if (first.label !== last.label && over > 0) {
+    first.x = r1f(Math.max(first.x - over / 2 - 0.1, first.w / 2));
+    last.x = r1f(Math.min(first.x + first.w / 2 + 8.2 + last.w / 2, layout.width - last.w / 2));
+    first.x = r1f(Math.max(Math.min(first.x, last.x - last.w / 2 - 8.2 - first.w / 2), first.w / 2));
+  }
   const seen = new Set(); let lastEnd = -Infinity;
   const axis = marks.filter((m) => {
     // One label per year: a segment holding a single year puts that year on
     // both its edges, and printing it twice ("2023 2023") reads as a bug.
-    if (seen.has(m.label)) return false; seen.add(m.label);
-    const w = m.label.length * 6.2 * FS;
-    const x0 = m.anchor === 'end' ? m.x - w : m.x; const x1 = m.anchor === 'end' ? m.x : m.x + w;
-    if (x0 < lastEnd + 8 && m !== marks[marks.length - 1]) return false;
-    lastEnd = x1; return true;
-  }).map((m) => `<text class="rv-axis" x="${m.x}" y="${H - 3 * FS}" text-anchor="${m.anchor}">${esc(m.label)}</text>`).join('');
+    if (seen.has(m.label)) return false;
+    if (m.x - m.w / 2 < lastEnd + 8) return false;
+    // The last year is always named, so a label too close to it gives way.
+    if (m.label !== last.label && lastEnd > -Infinity && m.x + m.w / 2 + 8 > last.x - last.w / 2) return false;
+    seen.add(m.label); lastEnd = m.x + m.w / 2; return true;
+  }).map((m) => `<text class="rv-axis" x="${m.x}" y="${H - 3 * FS}" text-anchor="middle">${esc(m.label)}</text>`).join('');
   const label = t.rvRibbonLabel(layout.items.length, layout.declared ? nL : 0);
   if (named) {
     const names = layout.lanes.map((l, k) => `<text class="rv-name" x="0" y="${rowY(k) - 6}">${esc(l.label)}</text>`).join('');
@@ -2811,6 +2867,16 @@ ${rows}
 `;
 }
 
+/**
+ * " (copy of the address the link redirects to)" when the stored snapshot was
+ * found under another address than the cited one, else ''. A final slash,
+ * "www." or the scheme do not make another address.
+ */
+function copyNote(r, snap, ui) {
+  const plain = (u) => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  return snap.via && plain(snap.via) !== plain(r.url) ? ` (${esc((ui || UI.en).archivedVia)})` : '';
+}
+
 /** A reference line: the citation, then the project's own note about it.
  *
  * `publisher` NAMES the source and is bibliographic — verbatim in every
@@ -2827,7 +2893,7 @@ ${rows}
 function renderReference(r, n, archives, ui) {
   const snap = archives[r.url];
   const archived = snap && snap.archiveUrl
-    ? ` · <a class="archive-link" href="${esc(snap.archiveUrl)}" rel="noopener noreferrer" target="_blank">🗄 ${esc((ui && ui.archivedLabel) || 'archived')}${snap.timestamp ? ` ${esc(formatArchiveTs(snap.timestamp))}` : ''}</a>`
+    ? ` · <a class="archive-link" href="${esc(snap.archiveUrl)}" rel="noopener noreferrer" target="_blank">🗄 ${esc((ui && ui.archivedLabel) || 'archived')}${snap.timestamp ? ` ${esc(formatArchiveTs(snap.timestamp))}` : ''}</a>${copyNote(r, snap, ui)}`
     : '';
   const NOTE_INLINE_MAX = 110;
   const note = r.publisherNote || '';
@@ -2980,7 +3046,7 @@ function renderPage(data, archives, opts = {}) {
   // Optional visual sections ('' when the data declares none — the page is
   // then byte-identical to a build without these features).
   const lineageHtml = renderLineageSection(lineage, refNumById, ui);
-  const branchTimelineHtml = renderBranchTimeline(branchTimeline, refNumById);
+  const branchTimelineHtml = renderBranchTimeline(branchTimeline, refNumById, ui);
   const numbersChartHtml = renderNumbersChart(numbersChart, refNumById, ui);
   const chronologySpineHtml = renderChronologySpine(chronologySpine, events, ui);
   const approvalLadderHtml = renderApprovalLadder(data.approvalLadder, refNumById, ui);
@@ -3048,7 +3114,7 @@ ${seoHead(meta, base, route, lang)}
   <nav class="site-nav">
     <div class="wrap">
       <a href="#about">${esc(ui.about)}</a>
-      <a href="#chronology">${esc(ui.chronology)}</a>${approvalLadderHtml ? `\n      <a href="#approval-ladder">${esc((data.approvalLadder && data.approvalLadder.navLabel) || ui.ladderHeading)}</a>` : ''}${chronologySpineHtml ? `\n      <a href="#chronology-spine">${esc((chronologySpine && chronologySpine.navLabel) || ui.spineNav)}</a>` : ''}${swimlanesHtml ? `\n      <a href="#threads">${esc((threads && threads.navLabel) || ui.swNav)}</a>` : ''}${placesMapHtml ? `\n      <a href="#places-map">${esc((placesMap && placesMap.navLabel) || ui.mapNav)}</a>` : ''}${catalogueHtml ? `\n      <a href="#catalogue">${esc((data.catalogue && data.catalogue.navLabel) || ui.catNav)}</a>` : ''}${tierMapHtml ? `\n      <a href="#map">${esc((tierMap && tierMap.navLabel) || ui.tierMapHeading)}</a>` : ''}${lineageHtml ? `\n      <a href="#lineage">${esc(lineage.navLabel || 'Genealogy')}</a>` : ''}${branchTimelineHtml ? `\n      <a href="#branch-timeline">${esc(branchTimeline.navLabel || 'Divisions')}</a>` : ''}${numbersChartHtml ? `\n      <a href="#numbers-chart">${esc(numbersChart.navLabel || 'Numbers')}</a>` : ''}
+      <a href="#chronology">${esc(ui.chronology)}</a>${approvalLadderHtml ? `\n      <a href="#approval-ladder">${esc((data.approvalLadder && data.approvalLadder.navLabel) || ui.ladderHeading)}</a>` : ''}${chronologySpineHtml ? `\n      <a href="#chronology-spine">${esc((chronologySpine && chronologySpine.navLabel) || ui.spineNav)}</a>` : ''}${swimlanesHtml ? `\n      <a href="#threads">${esc((threads && threads.navLabel) || ui.swNav)}</a>` : ''}${placesMapHtml ? `\n      <a href="#places-map">${esc((placesMap && placesMap.navLabel) || ui.mapNav)}</a>` : ''}${catalogueHtml ? `\n      <a href="#catalogue">${esc((data.catalogue && data.catalogue.navLabel) || ui.catNav)}</a>` : ''}${tierMapHtml ? `\n      <a href="#map">${esc((tierMap && tierMap.navLabel) || ui.tierMapHeading)}</a>` : ''}${lineageHtml ? `\n      <a href="#lineage">${esc(lineage.navLabel || ui.lineageNav)}</a>` : ''}${branchTimelineHtml ? `\n      <a href="#branch-timeline">${esc(branchTimeline.navLabel || ui.btNav)}</a>` : ''}${numbersChartHtml ? `\n      <a href="#numbers-chart">${esc(numbersChart.navLabel || ui.ncNav)}</a>` : ''}
       <a href="#figures">${esc(ui.figures)}</a>
       <a href="#organizations">${esc(ui.organizations)}</a>
       ${disambigCards ? `<a href="#disambiguation">${esc(ui.disambiguation)}</a>` : ''}
@@ -3170,7 +3236,7 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  esc, formatArchiveTs, renderCites, renderVizChips, decadeOf, yearLabel, decadeLabel, spanLabel,
+  esc, formatArchiveTs, copyNote, renderCites, renderVizChips, decadeOf, yearLabel, decadeLabel, spanLabel,
   GLOSSARY_BASE, GLOSSARY_MARKER, glossaryMarkerIds, renderGlossaryLinks, renderText,
   renderLineageNode, lineageHasIndirectEdges, renderLineageLegend, renderLineageSection,
   layoutBranchTimeline, renderBranchTimeline, BT_GEOM,
@@ -3183,7 +3249,7 @@ module.exports = {
   layoutRiver, renderRiver, RIVER_LAYOUTS, renderDateClaims, renderRiverRibbon,
   loadPlaces, loadWorld,
   renderPage,
-  parseDate, formatDate, renderAsOf, staleStatements, claimSpan, dateSpan,
+  parseDate, parseDateRange, formatDate, renderAsOf, staleStatements, claimSpan, dateSpan,
   layoutSourcing, renderSourcing, SOURCING_CLASSES, renderFigureCard, renderOrgCard,
   LOCALES, ROUTES, OG_LOCALE, UI, loadDict, loadDictMeta, disclaimerFor, renderApprovalLadder, ladderRungs, STATUS_GLYPH,
   renderEventRow, renderReference, siteBase, translator, localizeData,

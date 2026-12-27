@@ -81,7 +81,7 @@ const FIGURES = {
   sourcing: (d, ev, refs, t) => B.renderSourcing(d.sourcing, ev, d.references, t),
   approvalLadder: (d, ev, refs, t) => B.renderApprovalLadder(d.approvalLadder, refs, t),
   lineage: (d, ev, refs, t) => B.renderLineageSection(d.lineage || d.episcopalLineage, refs, t),
-  branchTimeline: (d, ev, refs) => (d.branchTimeline ? B.renderBranchTimeline(d.branchTimeline, refs) : ''),
+  branchTimeline: (d, ev, refs, t) => (d.branchTimeline ? B.renderBranchTimeline(d.branchTimeline, refs, t) : ''),
   numbersChart: (d, ev, refs, t) => (d.numbersChart ? B.renderNumbersChart(d.numbersChart, refs, t) : ''),
   map: (d, ev, refs, t) => (d.map ? B.renderTierMap(d.map, refs, t) : ''),
   placesMap: (d, ev, refs, t) => (d.placesMap ? B.renderPlacesMap(d.placesMap, ev, B.loadPlaces(), B.loadWorld(), t) : ''),
@@ -172,6 +172,10 @@ function compile({ data, dict = {}, archives = {}, plan, prose, lang, draft = fa
   }).filter((o) => o.ev);
   for (const id of events.keys()) if (!place.has(id)) fail(`event "${id}" is in no chapter and is not left out with a reason`);
 
+  /** An address without its scheme, which may break after any separator. */
+  const bareUrl = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+    .split(/(?<=[/?&=.-])/).map(esc).join('<wbr>');
+
   // ---- figures ------------------------------------------------------------
   const cited = new Set(); // every reference the book uses
   // Figures cite the numbered list of sources, whose order is known only at the
@@ -191,11 +195,16 @@ function compile({ data, dict = {}, archives = {}, plan, prose, lang, draft = fa
     try { html = FIGURES[f.key](d, scope, figRefs, t); } catch (e) { fail(`figure "${id}": ${e.message}`); return ''; }
     if (!html) { fail(`figure "${id}": the dataset has nothing to draw for "${f.key}"`); return ''; }
     shown.push(id);
+    // A figure may cite a bare address, printed on the web as a link called
+    // "[web]". Paper has no links, so the address itself is printed.
+    const urls = [];
+    html = html.replace(/<a href="(https?:[^"]*)"[^>]*>\[web\]<\/a>/g, (m, url) => `[⟪url:${urls.push(url.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')) - 1}⟫]`);
     // The section wrapper and its heading belong to the web page, and so do links.
     html = html.replace(/<\/?section\b[^>]*>/g, '').replace(/<h2\b[^>]*>[\s\S]*?<\/h2>/, '')
       .replace(/<span class="screen-only">[\s\S]*?<\/span>/g, '')
       .replace(/(<a\b[^>]*?)\s(?:href|title)="[^"]*"/g, '$1').replace(/(<a\b[^>]*?)\shref="[^"]*"/g, '$1')
-      .replace(/<[^>]*>|[^<]+/g, (x) => (x[0] === '<' ? x : quotes(x.replace(/&quot;/g, '"').replace(/&#39;/g, "'"), lang)));
+      .replace(/<[^>]*>|[^<]+/g, (x) => (x[0] === '<' ? x : quotes(x.replace(/&quot;/g, '"').replace(/&#39;/g, "'"), lang)))
+      .replace(/⟪url:(\d+)⟫/g, (m, i) => bareUrl(urls[i]));
     return `<div class="bk-fig" id="fig-${id}"><p class="bk-fig-title"><b>${u.figure(shown.length)}</b> ${q(say(f.title, `${f.where}.title`))}</p>
 ${html}${html.includes('⟦') ? `<p class="bk-fig-note">${u.figCites}</p>` : ''}</div>`;
   };
@@ -216,7 +225,8 @@ ${html}${html.includes('⟦') ? `<p class="bk-fig-note">${u.figCites}</p>` : ''}
    *  is named briefly and points back to its first note. */
   const addNote = (body, ch) => {
     const n = ch.notes.length + 1;
-    const text = body.split(';').map((one) => {
+    // The text is escaped by now: the ";" that ends "&amp;" separates nothing.
+    const text = body.split(/(?<!&(?:amp|lt|gt|quot|#\d+));/).map((one) => {
       const m = /^@([a-z0-9][a-z0-9-]*)(?:,\s*(.+))?$/.exec(one.trim());
       if (!m) { fail(`chapter "${ch.id}": cannot read the citation [${body}]`); return ''; }
       const r = refs.get(m[1]);
@@ -288,12 +298,11 @@ ${html}${html.includes('⟦') ? `<p class="bk-fig-note">${u.figCites}</p>` : ''}
   const collate = new Intl.Collator(lang, { sensitivity: 'base', ignorePunctuation: true });
   const sources = [...cited].map((id) => refs.get(id)).sort((a, b) => collate.compare(a.author || a.title, b.author || b.title));
   const refNum = new Map(sources.map((r, i) => [r.id, i + 1]));
-  const bareUrl = (url) => esc(url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')).replace(/([/?&=.-])/g, '$1<wbr>').replace(/&<wbr>amp;/g, '&amp;<wbr>');
   const sourceItem = (r) => {
     if (/github(?:usercontent)?\.com\/cronologia\/archive\b/.test(r.url)) fail(`reference "${r.id}" points into the private archive; cite the original address`);
     if (!r.author) warnings.push(`reference "${r.id}" has no author`);
     const snap = archives[r.url];
-    const kept = snap && snap.timestamp ? ` · <a href="${esc(snap.archiveUrl || '')}">${u.archived(B.formatDate(B.formatArchiveTs(snap.timestamp), t))}</a>` : '';
+    const kept = snap && snap.timestamp ? ` · <a href="${esc(snap.archiveUrl || '')}">${u.archived(B.formatDate(B.formatArchiveTs(snap.timestamp), t))}</a>${B.copyNote(r, snap, t)}` : '';
     return `<li id="ref-${refNum.get(r.id)}">${biblio(r)}${r.publisherNote ? ` <span class="bk-note">${plain(r.publisherNote)}</span>` : ''}
 <span class="bk-url"><a href="${esc(r.url)}">${bareUrl(r.url)}</a>${kept}</span></li>`;
   };

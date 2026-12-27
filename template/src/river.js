@@ -48,6 +48,8 @@
     var all = shown.every(Boolean);
     gaps.forEach(function (g) { g.hidden = !all; });
     empty.hidden = shown.some(Boolean);
+    // Nothing left to read, so no decade is being read either.
+    if (!empty.hidden) reading = '';
     report();
     requestAnimationFrame(updateWindow);
   }

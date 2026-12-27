@@ -17,6 +17,17 @@ test('without highlights the ribbon has no label row', () => {
   assert.match(svg, /<rect class="rv-row" x="0" y="2"/, 'lanes start at the top');
 });
 
+test('two ends close together keep both their years, apart', () => {
+  const two = [1909, 1910].map((year) => ({ year, title: `E${year}`, dateVerified: true, sources: ['r'] }));
+  const layout = layoutRiver(two, undefined);
+  for (const named of [false, true]) {
+    const svg = renderRiverRibbon(layout, UI.en, named);
+    const at = [...svg.matchAll(/class="rv-axis" x="([\d.]+)"[^>]*>(\d+)</g)].map((m) => [m[2], Number(m[1])]);
+    assert.deepEqual(at.map((a) => a[0]), ['1909', '1910'], `named: ${named}`);
+    assert.ok(at[1][1] - at[0][1] >= 24.8 + 8, `apart: ${at}`);
+  }
+});
+
 test('a highlighted event is named above the lanes, and marked through them', () => {
   const withHl = evs.map((e, i) => (i === 2 ? { ...e, highlight: 'Turning point' } : e));
   const svg = renderRiverRibbon(layoutRiver(withHl, undefined), UI.en);

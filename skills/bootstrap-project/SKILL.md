@@ -25,6 +25,10 @@ The proven sequence (used for fsspx and tl):
    organizations (with disambiguations — what the subject is *not*), and 15–30
    public references with exact URLs. Verify primary-source URLs resolve.
    Mark everything the sources disagree on.
+   **Where will it live?** In its own repository, or hosted in the portal's as
+   `projects/<id>/` (ADR-0012). For a hosted project follow "Add a project" in
+   the portal's `projects/README.md`: it replaces the commands of steps 2, 4 and
+   6 below. Steps 1, 3, 5 and 7 are the same.
 2. **Instantiate the template.** `tools/new-project.sh <dest> <accent colors>`
    — pick a distinct accent per subject (fsp red, fsspx blue, tl green). This
    also vendors the shared skills into `<dest>/.claude/skills/` and brings in a
@@ -34,7 +38,8 @@ The proven sequence (used for fsspx and tl):
    2026-08-05 were bootstrapped before either happened, so ADR-0007's rules
    never reached the apparition repos they were written for (core#85). A repo
    with no vendored skills is not "clean" — it is outside the mechanism, and an
-   agent opening it gets no sourcing discipline at all.
+   agent opening it gets no sourcing discipline at all. (Hosted: pass `--hosted`.
+   The portal's own skills and workflow serve it, so skip this check.)
 3. **Write the data.** `data/chronology.json`: `meta`, `facts[]`, `events[]`,
    `figures[]`, `organizations[]`, `disambiguation.items[]`, `references[]`.
    Every entry cited; uncertain dates flagged. Then `README.md`, `AGENTS.md`,
@@ -45,7 +50,9 @@ The proven sequence (used for fsspx and tl):
    The validator fails on unknown ids, checked against the vendored, pinned
    `data/glossary-terms.json`; run `node scripts/sync-glossary-terms.js` to
    refresh that list when the glossary adds terms (see `template/AGENTS.md`).
-4. **Verify.** `node scripts/validate-data.js && node build.js && node --test`
+4. **Verify.** (Hosted: from the portal's root, `node build-projects.js && node
+   build-chronology.js && node build-index.js && node --test`; `docs/` is not
+   committed there.) `node scripts/validate-data.js && node build.js && node --test`
    — in that order. Building before testing is not a style preference: the
    suite includes a drift check comparing committed `docs/` against a fresh
    build, so running the tests first reports a failure that is really just
@@ -62,7 +69,8 @@ The proven sequence (used for fsspx and tl):
    80–100% coverage and the eight of 2026-08-05 had none. Do not add a seed file
    to the template instead — the content is per-repo, and `loadArchives()`
    already handles a missing file.
-6. **Publish.** Create the GitHub repo EMPTY; push `main` as the first branch;
+6. **Publish.** (Hosted: no repository and no Pages switch; list the project in
+   the portal and merge.) Create the GitHub repo EMPTY; push `main` as the first branch;
    only then enable Pages (Source: GitHub Actions) — the github-pages
    environment pins its allowed branch to the default branch at enable time.
    That is the whole of it; there is no second switch. The workflow deploys on

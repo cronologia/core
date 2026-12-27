@@ -199,6 +199,7 @@ figure.numbers-chart { margin: 1rem 0 0; }
 .nc-bar { display: block; height: 100%; border-radius: 3px; }
 .nc-value { flex: 1 1 100%; margin-left: 3rem; font-size: .82rem; color: var(--ink); }
 .nc-axis { display: flex; align-items: center; gap: .6rem; margin-top: .15rem; }
+.nc-axis .nc-value { display: none; } /* a row's value is on its own line; here it would only shorten the scale */
 .nc-ticks { flex: 1 1 140px; min-width: 120px; display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
 .nc-c0 { background: #c2571f; } .nc-c1 { background: #2f7d4f; } .nc-c2 { background: #7b4fa6; }
 .nc-c3 { background: #b02a37; } .nc-c4 { background: #0f7f8b; } .nc-c5 { background: #946200; }
@@ -776,6 +777,7 @@ svg.rv-ribbon { display: block; width: 100%; height: auto; max-height: 7rem; cur
   padding: .7rem .85rem .6rem; background: var(--surface); color: var(--ink);
   border: 1px solid var(--line); border-radius: 8px; font-size: .88rem; line-height: 1.45;
   box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+  box-sizing: border-box; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain;
 }
 .cite-pop-head { margin: 0 0 .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .cite-pop-body > a:first-child { font-weight: 600; }

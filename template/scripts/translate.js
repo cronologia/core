@@ -63,20 +63,27 @@ const DEFAULT_LOCALES = ['es', 'pt'];
  */
 const { collectTranslatable: collectStrings } = require(path.join(ROOT, 'build.js'));
 
-function loadCache(lang) {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(path.join(I18N_DIR, `${lang}.json`), 'utf8'));
-    return (parsed && parsed.strings) || {};
-  } catch { return {}; }
+/**
+ * A locale's cache file, or {} when there is none yet. Any other failure stops
+ * the run: a file with a syntax error read as "empty" was then overwritten with
+ * an empty cache, and the translations exist nowhere else (core#171).
+ */
+function loadFile(lang) {
+  const file = path.join(I18N_DIR, `${lang}.json`);
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return {};
+    throw e;
+  }
+  try { return JSON.parse(text) || {}; } catch (e) {
+    throw new Error(`data/i18n/${lang}.json is not valid JSON (${e.message}). Nothing was written; repair the file first.`);
+  }
 }
 
+function loadCache(lang) { return loadFile(lang).strings || {}; }
+
 /** Read an existing cache's _meta so a normalize-only run does not rewrite provenance. */
-function loadMeta(lang) {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(path.join(I18N_DIR, `${lang}.json`), 'utf8'));
-    return (parsed && parsed._meta) || {};
-  } catch { return {}; }
-}
+function loadMeta(lang) { return loadFile(lang)._meta || {}; }
 
 /**
  * Write the cache.
@@ -101,11 +108,29 @@ function writeCache(lang, strings, sourceCount, authored) {
   if (authored) {
     meta.generatedBy = 'scripts/translate.js via TRANSLATE_ENDPOINT';
     meta.note = 'GENERATED machine-translation cache — do not hand-edit. English is authoritative.';
+    // Whoever reviewed the cache did not see the strings added just now.
+    if (meta.humanReviewed) meta.humanReviewed = false;
   } else if (!meta.generatedBy) {
     meta.generatedBy = 'unknown — this cache was not authored by scripts/translate.js; record its real origin here';
   }
   const payload = { _meta: meta, strings: ordered };
   fs.writeFileSync(path.join(I18N_DIR, `${lang}.json`), JSON.stringify(payload, null, 2) + '\n');
+}
+
+/**
+ * The translations in a service's answer: exactly one non-empty string for each
+ * text sent. Anything else (an error object, a short list) is refused, because
+ * whatever this returns is published as the translation.
+ */
+function readAnswer(status, body, count) {
+  if (!(status >= 200 && status < 300)) throw new Error(`the service answered HTTP ${status}`);
+  const p = JSON.parse(body);
+  const a = (p && (p.translatedText || p.translations)) || p;
+  const list = Array.isArray(a) ? a : [a];
+  if (list.length !== count || !list.every((s) => typeof s === 'string' && s.trim())) {
+    throw new Error(`expected ${count} translated text(s), got something else: ${String(body).slice(0, 120)}`);
+  }
+  return list;
 }
 
 /** Pluggable backend. Returns translations[] aligned with texts[], or throws. */
@@ -120,8 +145,7 @@ function machineTranslate(texts, target) {
       let data = '';
       res.on('data', (c) => { data += c; });
       res.on('end', () => {
-        try { const p = JSON.parse(data); const a = p.translatedText || p.translations || p; resolve(Array.isArray(a) ? a : [a]); }
-        catch (e) { reject(e); }
+        try { resolve(readAnswer(res.statusCode, data, texts.length)); } catch (e) { reject(e); }
       });
     });
     req.on('error', reject);
@@ -151,7 +175,7 @@ async function run() {
       for (let i = 0; i < missing.length; i += BATCH) {
         const chunk = missing.slice(i, i + BATCH);
         const translated = await machineTranslate(chunk, lang);
-        chunk.forEach((src, j) => { if (translated[j]) cache[src] = translated[j]; });
+        chunk.forEach((src, j) => { cache[src] = translated[j]; });
       }
       writeCache(lang, cache, sources.length, true);
       console.log(`[${lang}] wrote cache (${Object.keys(cache).length}/${sources.length}).`);
@@ -168,4 +192,7 @@ async function run() {
   }
 }
 
-run();
+run().catch((e) => {
+  console.error(`translate: ${e.message}`);
+  process.exit(1);
+});

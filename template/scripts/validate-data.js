@@ -47,8 +47,8 @@ else {
   for (const k of ['title', 'subtitle', 'description', 'language', 'lastUpdated', 'dataQualityNote']) {
     if (!isStr(d.meta[k])) err(`meta.${k} missing`);
   }
-  if (d.meta.lastUpdated && !/^\d{4}-\d{2}-\d{2}$/.test(d.meta.lastUpdated)) {
-    err(`meta.lastUpdated must be YYYY-MM-DD, got ${d.meta.lastUpdated}`);
+  if (d.meta.lastUpdated && !isDay(d.meta.lastUpdated)) {
+    err(`meta.lastUpdated must be a real date, YYYY-MM-DD, got ${d.meta.lastUpdated}`);
   }
   // Which layout the chronology section uses (core#108). Absent = the table.
   if (d.meta.layout !== undefined) {
@@ -399,7 +399,9 @@ if (d.numbersChart !== undefined) {
 // The build refuses a bad ladder; checking here names the fault before it.
 if (d.approvalLadder !== undefined) {
   const { ladderRungs } = require('../build.js');
-  try { ladderRungs(d.approvalLadder); } catch (e) { err(e.message); }
+  try {
+    (ladderRungs(d.approvalLadder) || []).forEach((st, i) => checkSources(`approvalLadder.stages[${i}]`, st.sources, false));
+  } catch (e) { err(e.message); }
 }
 
 // ---- asOf (present-tense statements; core#148) ------------------------------
@@ -628,7 +630,7 @@ if (d.disambiguation !== undefined) {
     const at = `disambiguation.items[${i}]`;
     if (!isStr(it.title)) err(`${at}.title missing`);
     if (!isStr(it.text)) err(`${at}.text missing`);
-    checkSources(at, it.sources, false);
+    checkSources(at, it.sources, true);
   });
 }
 

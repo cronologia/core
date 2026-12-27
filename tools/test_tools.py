@@ -14,6 +14,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -2008,6 +2009,33 @@ class TestReadOnly(unittest.TestCase):
             self.assertNotIn("json.dump(data", source, filename)
             for pattern in ("chronology.json\", \"w", "glossary.json\", \"w"):
                 self.assertNotIn(pattern, source, filename)
+
+
+class NewProject(unittest.TestCase):
+    """new-project.sh --hosted writes a guide whose commands work in the portal."""
+
+    def make(self, *flags):
+        root = tempfile.mkdtemp(prefix="new-project-")
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        dest = os.path.join(root, "sample")
+        tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "new-project.sh")
+        subprocess.run(["bash", tool, "--offline", *flags, dest], check=True, capture_output=True, text=True)
+        with open(os.path.join(dest, "AGENTS.md"), encoding="utf-8") as f:
+            return dest, f.read()
+
+    def test_a_hosted_project_gets_the_portals_commands(self):
+        dest, guide = self.make("--hosted")
+        self.assertFalse(os.path.exists(os.path.join(dest, ".claude", "skills")))
+        self.assertIn("`projects/sample/`", guide)
+        self.assertIn("node build-projects.js && node build-chronology.js", guide)
+        self.assertNotIn("commit the regenerated `docs/`", guide)
+        self.assertNotIn("CI fails if `docs/` drifts", guide)
+
+    def test_a_repository_of_its_own_keeps_the_template_guide(self):
+        dest, guide = self.make()
+        self.assertTrue(os.path.exists(os.path.join(dest, ".claude", "skills", "sourcing-rules", "SKILL.md")))
+        self.assertIn("commit the regenerated `docs/`", guide)
+        self.assertNotIn("projects/sample", guide)
 
 
 if __name__ == "__main__":

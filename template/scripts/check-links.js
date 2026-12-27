@@ -154,18 +154,24 @@ function titleSimilarity(expected, actual) {
 /** True when a page title reads like a generic not-found / error page. */
 function looksLikeNotFound(title) {
   if (typeof title !== 'string' || !title) return false;
-  return /\b(404|not found|page not found|no longer (?:available|exists)|error|forbidden|access denied|account suspended|domain (?:for sale|is for sale|parking)|this page (?:isn'?t|is not) available)\b/i.test(title);
+  return /\b(404|not found|page not found|no longer (?:available|exists)|error|forbidden|access denied|account suspended|domain (?:for sale|is for sale|parking)|this page (?:isn'?t|is not) available|p[áa]gina n[ãa]?o (?:encontrada|existe))\b/i.test(title);
 }
 
 /**
  * Soft-404 heuristic. `redirected` says the request landed somewhere other than
  * the requested URL. We flag SUSPECT when the live title reads as a not-found
- * page, or when the request redirected AND the title no longer overlaps the
- * declared reference title (below `threshold`). A same-URL 200 with a good
+ * page (unless that is the title of the work itself), or when the request
+ * redirected AND the title no longer overlaps the declared reference title (below `threshold`). A same-URL 200 with a good
  * title is never flagged.
  */
 function isSoftRedirect({ redirected, expectedTitle, actualTitle, threshold = 0.2 }) {
-  if (looksLikeNotFound(actualTitle)) return true;
+  if (looksLikeNotFound(actualTitle)) {
+    // "A Grave Error" may be the work's own name; "404 Not Found" is not.
+    const live = titleTokens(actualTitle);
+    const own = [...titleTokens(expectedTitle)];
+    const named = looksLikeNotFound(expectedTitle) && own.filter((w) => live.has(w)).length > own.length / 2;
+    if (!named) return true;
+  }
   if (!redirected) return false;
   const sim = titleSimilarity(expectedTitle, actualTitle);
   if (sim === null) return false; // no titles to compare — don't cry wolf
@@ -387,9 +393,9 @@ async function httpRequest(url, { method, range, userAgent, wantBody }) {
     let body = '';
     if (wantBody) body = await readCapped(res, MAX_BYTES);
     else if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch { /* ignore */ } }
-    return { ok: true, status: res.status, finalUrl: res.url || url, redirected: !!res.redirected, body };
+    return { ok: true, status: res.status, finalUrl: res.url || url, redirected: !!res.redirected, type: res.headers.get('content-type') || '', body };
   } catch (e) {
-    return { ok: false, status: 0, finalUrl: url, redirected: false, body: '', error: e && e.name === 'TimeoutError' ? 'timeout' : (e && e.message) || 'network error' };
+    return { ok: false, status: 0, finalUrl: url, redirected: false, type: '', body: '', error: e && e.name === 'TimeoutError' ? 'timeout' : (e && e.message) || 'network error' };
   }
 }
 
@@ -451,7 +457,10 @@ async function checkReference(ref, userAgent, stored) {
     pageTitle: null,
     verdict: 'inconclusive',
     soft404: false,
-    snapshot: { exists: false, archiveUrl: null, timestamp: null },
+    // The copy already recorded counts even when today's lookup finds none.
+    snapshot: stored && stored.archiveUrl
+      ? { exists: true, archiveUrl: stored.archiveUrl, timestamp: stored.timestamp || null }
+      : { exists: false, archiveUrl: null, timestamp: null },
     priorityArchive: false,
     evidence: [], // one { id, phrase, live, copy } per reference that declares a phrase
     note: '',
@@ -473,25 +482,32 @@ async function checkReference(ref, userAgent, stored) {
   if (headBlocked) {
     await throttle();
     const g = await httpRequest(url, { method: 'GET', range: true, userAgent, wantBody: true });
-    if (g.ok) { result.method = 'GET'; r = g; }
-    else if (!r.ok) { result.method = 'GET'; r = g; } // both failed — report the GET error
+    // A GET that never got an answer leaves the question open, whatever HEAD
+    // said: the 404 it was meant to confirm stays unconfirmed (core#171).
+    if (!g.ok && r.ok) result.note = `HEAD ${r.status}; GET: ${g.error}`;
+    result.method = 'GET';
+    r = g;
   }
 
   result.status = r.status;
   result.finalUrl = r.finalUrl;
   result.redirected = r.redirected;
-  if (!r.ok && r.error) result.note = r.error;
+  if (!r.ok && r.error) result.note = result.note || r.error;
 
   let verdict = classifyStatus(r.status);
 
-  // 2) Soft-404 probe: when reachable but redirected (or we only have a HEAD),
-  // fetch a bounded slice of the body to read the <title> and compare it to the
-  // reference's declared title.
+  // 2) Soft-404 probe: when reachable but we only have a HEAD, fetch a bounded
+  // slice of the body to read the <title>. Not only after a redirect: a removed
+  // page may answer 200 at its own address and say so in its title (core#171).
+  // A reference with an evidence phrase needs no probe: step 4 reads its page.
+  const read = Boolean(ref.phrases && ref.phrases.length);
   if (verdict === 'ok') {
-    if (!result.pageTitle && (result.method !== 'GET') && r.redirected) {
+    if (result.method !== 'GET' && (r.redirected || (!read && textKind(r.type) === 'markup'))) {
       await throttle();
       const g = await httpRequest(url, { method: 'GET', range: true, userAgent, wantBody: true });
-      if (g.ok) { result.status = g.status; result.finalUrl = g.finalUrl; result.redirected = g.redirected; r = g; verdict = classifyStatus(g.status); }
+      // Without a redirect, only an answer about the page counts: a refusal of
+      // the second request does not take back the first one's 200.
+      if (g.ok && (r.redirected || classifyStatus(g.status) !== 'inconclusive')) { result.method = 'GET'; result.status = g.status; result.finalUrl = g.finalUrl; result.redirected = g.redirected; r = g; verdict = classifyStatus(g.status); }
     }
     if (r.body) result.pageTitle = extractTitle(r.body);
     if (verdict === 'ok' && isSoftRedirect({ redirected: result.redirected, expectedTitle: ref.title, actualTitle: result.pageTitle })) {

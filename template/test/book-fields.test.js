@@ -196,7 +196,7 @@ test('an old statement is a warning, a wrong or invisible date an error', () => 
   const tree = () => ({ note: 'n', trees: [{ title: 't', sources, root: { name: 'x', sources, asOf, children: [{ name: 'y', sources, asOf }] } }] });
   const fine = validate((d) => {
     d.lineage = tree();
-    d.disambiguation = { items: [{ title: 'd', text: 'e', asOf }] };
+    d.disambiguation = { items: [{ title: 'd', text: 'e', sources, asOf }] };
     d.approvalLadder = { stages: [{ label: 'x', status: 'pending', sources: ['book'], asOf }] };
   });
   assert.equal(fine.ok, true, fine.out);
@@ -253,4 +253,22 @@ test('dates under a name are translated when they hold words, and only there', (
   assert.deepEqual(B.collectTranslatable(data), ['b. 1973', 'R']);
   const out = B.localizeData(data, { 'b. 1973': 'n. 1973', '1894–1971': 'WRONG', R: 'P' }, 'pt');
   assert.deepEqual([out.figures[0].dates, out.figures[0].role, out.figures[1].dates, out.other.dates], ['n. 1973', 'P', '1894–1971', 'b. 1973']);
+});
+
+// ---- what used to pass unseen (core#171) --------------------------------------
+
+test('the validator refuses a ladder step that cites an unknown reference', () => {
+  const step = (st) => validate((d) => { d.approvalLadder = { stages: [{ label: 'Bishop', status: 'favourable', ...st }] }; });
+  assert.equal(step({ sources: ['book'] }).ok, true);
+  assert.equal(validate((d) => { d.approvalLadder = { stages: [{ label: 'Rome', status: 'not-found', noDocument: 'Searched X.' }] }; }).ok, true, 'a step may say why it cites nothing');
+  const bad = step({ sources: ['nobody'] });
+  assert.equal(bad.ok, false);
+  assert.match(bad.out, /approvalLadder\.stages\[0\]\.sources: unknown reference id "nobody"/);
+});
+
+test('the validator refuses an unsourced disambiguation item and an impossible lastUpdated', () => {
+  const item = (sources) => validate((d) => { d.disambiguation = { items: [{ title: 'T', text: 'x', sources }] }; });
+  assert.equal(item(['book']).ok, true);
+  for (const none of [undefined, []]) assert.match(item(none).out, /disambiguation\.items\[0\]\.sources/);
+  assert.match(validate((d) => { d.meta.lastUpdated = '2026-02-30'; }).out, /meta\.lastUpdated/);
 });

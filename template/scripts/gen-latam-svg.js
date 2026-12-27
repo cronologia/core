@@ -57,7 +57,7 @@ ${fg}
 </g>
 </svg>`;
 
-require('fs').writeFileSync('latam.svg', svg);
+require('fs').writeFileSync(require('path').join(__dirname, '..', 'src', 'latam.svg'), svg);
 console.log('countries tracked:', tracked.length, '/ region backdrop:', region.length-tracked.length);
 console.log('svg bytes:', svg.length);
 console.log('tracked codes:', tracked.map(f=>TRACK[id(f)]).sort().join(','));
