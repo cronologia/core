@@ -128,9 +128,11 @@ tools/new-project.sh ../new-repo "#a06e14" "#6b4a10" "#f6ecd8"
 
 Then follow `skills/bootstrap-project/SKILL.md`. The operational order matters:
 create the GitHub repo **empty**, push `main` first, **then** enable Pages
-(Source: GitHub Actions) and set the `ENABLE_PAGES=true` Actions variable —
-the `github-pages` environment pins its allowed branch to the default branch
+(Source: GitHub Actions) — the `github-pages` environment pins its allowed branch to the default branch
 at the moment Pages is enabled.
+
+A project can also start inside the portal's repository, with `--hosted`, and move
+to its own later without changing address (ADR-0012).
 
 ## Syncing the toolkit into existing projects
 

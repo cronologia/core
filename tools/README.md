@@ -795,7 +795,8 @@ its own repo and commits the result (one repo, one committer — see
 
 ## Older tools
 
-- `new-project.sh` — instantiate `template/` with a project accent.
+- `new-project.sh` — instantiate `template/` with a project accent. `--hosted`
+  makes one that lives in the portal's `projects/` folder (ADR-0012).
 - `yt-transcript.sh` — YouTube captions → clean transcript (the incantation that
   works from sandboxes). Fetches the **detected source track**, never a language
   code — see `pick-source-track.py` above.

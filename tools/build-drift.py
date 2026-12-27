@@ -85,6 +85,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.dirname(HERE)
 TEMPLATE = os.path.join(CORE, "template")
 RAW = "https://raw.githubusercontent.com/cronologia/{repo}/main/{path}"
+PORTAL_REPO = "cronologia.github.io"
 DECL = ".template-drift.json"
 SKILLS_MANIFEST = ".claude/skills/_synced.json"
 
@@ -156,6 +157,8 @@ def css_block(css, marker):
 
 
 def read_local(root, repo, path):
+    if repo != PORTAL_REPO and not os.path.isdir(os.path.join(root, repo)):
+        repo, path = PORTAL_REPO, hosted_path(repo, path)
     try:
         with open(os.path.join(root, repo, path), encoding="utf-8") as fh:
             return fh.read()
@@ -163,7 +166,7 @@ def read_local(root, repo, path):
         return None
 
 
-def read_remote(repo, path, timeout=30):
+def fetch_raw(repo, path, timeout=30):
     req = urllib.request.Request(RAW.format(repo=repo, path=path),
                                  headers={"User-Agent": "cronologia-build-drift/1.0 (+https://github.com/cronologia/core)"})
     try:
@@ -173,6 +176,22 @@ def read_remote(repo, path, timeout=30):
         if e.code == 404:
             return None
         raise
+
+
+def hosted_path(repo, path):
+    """Where the portal's repository keeps a file of a project it hosts (ADR-0012).
+
+    The skills are the portal's own: a hosted project vendors no copy."""
+    return path if path == SKILLS_MANIFEST else f"projects/{repo}/{path}"
+
+
+def read_remote(repo, path, timeout=30):
+    """A site's file from its own repository, or from the portal's projects/<repo>/."""
+    text = fetch_raw(repo, path, timeout)
+    # A file can be missing from a repository that exists; build.js never is.
+    if text is None and repo != PORTAL_REPO and fetch_raw(repo, "build.js", timeout) is None:
+        return fetch_raw(PORTAL_REPO, hosted_path(repo, path), timeout)
+    return text
 
 
 def check_site(read, tpl):
@@ -301,9 +320,6 @@ def check_style_only(read, tpl):
         elif not css[css.rfind(CSS_HEADER, 0, at):].startswith(tpl["css"][marker]):
             findings.append(("DRIFT", f"stylesheet block '{marker}' differs from the template"))
     return findings
-
-
-PORTAL_REPO = "cronologia.github.io"
 
 
 def portal_accents(src):

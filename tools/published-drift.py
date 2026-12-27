@@ -119,10 +119,21 @@ def targets_for(slug):
     return out
 
 
+def hosted_raw_url(raw_url):
+    """The same page of a project hosted in the portal's repository (core
+    ADR-0012): its pages are the portal's folder /<slug>/, not <slug>'s docs/."""
+    m = re.match(re.escape(RAW_BASE) + r"([^/]+)/main/docs/(.+)$", raw_url)
+    return "%s%s/main/%s/%s" % (RAW_BASE, PORTAL_SLUG, m.group(1), m.group(2)) if m else None
+
+
 def check_target(label, served_url, raw_url, timeout=30):
     """One page -> a result dict. `stale` is only True on a real mismatch."""
     s_status, s_body = fetch(served_url, timeout=timeout)
     r_status, r_body = fetch(raw_url, timeout=timeout)
+    if r_status == 404 and hosted_raw_url(raw_url):
+        h_status, h_body = fetch(hosted_raw_url(raw_url), timeout=timeout)
+        if h_status == 200:
+            raw_url, r_status, r_body = hosted_raw_url(raw_url), h_status, h_body
     result = {"page": label, "servedUrl": served_url, "sourceUrl": raw_url,
               "servedStatus": s_status, "sourceStatus": r_status,
               "servedBytes": len(s_body), "sourceBytes": len(r_body)}

@@ -1910,6 +1910,20 @@ class TestPublishedDrift(unittest.TestCase):
         self.assertEqual(result["verdict"], "current")
         self.assertFalse(result["stale"])
 
+    def test_a_project_hosted_in_the_portal_is_compared_with_the_portals_folder(self):
+        # ADR-0012: the slug has no repository, and /<slug>/ is a portal folder.
+        def fake(url, timeout=30):
+            if "/cronologia/cdv/main/docs/" in url:
+                return (404, b"")
+            if "/cronologia.github.io/main/cdv/en/index.html" in url:
+                return (200, b"page")
+            return (200, b"page") if not self.is_source(url) else (404, b"")
+        self.pd.fetch = fake
+        result = self.pd.check_target(*self.pd.targets_for("cdv")[0])
+        self.assertEqual(result["verdict"], "current")
+        self.assertIn("/main/cdv/en/", result["sourceUrl"])
+        self.assertEqual(self.pd.check_target(*self.pd.targets_for("cdv")[1])["verdict"], "unreachable")
+
     def test_differing_bytes_are_stale(self):
         # The whole point of the tool: this case must fail, not be tolerated.
         self.stub_fetch({"served": (200, b"OLD"), "raw": (200, b"NEW")})

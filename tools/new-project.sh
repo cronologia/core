@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # new-project.sh — instantiate the Cronologia template into a new project directory.
 #
-# Usage: ./new-project.sh [--offline] /path/to/new-repo "#1e4f8f" "#12365f" "#e1eaf6"
+# Usage: ./new-project.sh [--offline] [--hosted] /path/to/new-repo "#1e4f8f" "#12365f" "#e1eaf6"
 #        (accent, accent-dark, accent-soft — pick a distinct identity per subject;
 #        since core#118 the dark shade and the tint derive from the accent in
 #        browsers with relative colour syntax, and these two are the fallback)
+#
+# --hosted: the project will live in the portal's repository, as
+#        cronologia.github.io/projects/<id> (ADR-0012). The one difference is
+#        that the shared skills are not copied: the portal's own copy serves it.
 #
 # After running: write data/chronology.json (see template/data example and any
 # sibling project), README.md, AGENTS.md and context.md; then
@@ -24,8 +28,14 @@
 # against the same stale source. So the script refuses to run from a checkout
 # that is behind origin/main. Pass --offline to skip the check (no network).
 set -euo pipefail
-OFFLINE=0
-if [ "${1:-}" = "--offline" ]; then OFFLINE=1; shift; fi
+OFFLINE=0; HOSTED=0
+while :; do
+  case "${1:-}" in
+    --offline) OFFLINE=1; shift ;;
+    --hosted) HOSTED=1; shift ;;
+    *) break ;;
+  esac
+done
 DEST="$1"; ACCENT="${2:-#3b4257}"; DARK="${3:-#23283a}"; SOFT="${4:-#e8eaef}"
 HERE="$(dirname "$0")"
 if [ "$OFFLINE" = 0 ]; then
@@ -47,7 +57,10 @@ sed -i "s/__ACCENT__/$ACCENT/; s/__ACCENT_DARK__/$DARK/; s/__ACCENT_SOFT__/$SOFT
 # outside the sourcing discipline entirely — which is what happened to the eight
 # repos of 2026-08-05 (cronologia/core#85). The workflow's skill drift check
 # fails a repo whose vendored copies are missing, so this is not optional.
-python3 "$HERE/sync-skills.py" "$DEST"
-
-echo "Template instantiated in $DEST (accent $ACCENT), shared skills vendored."
+if [ "$HOSTED" = 1 ]; then
+  echo "Template instantiated in $DEST (accent $ACCENT); it uses the portal's skills."
+else
+  python3 "$HERE/sync-skills.py" "$DEST"
+  echo "Template instantiated in $DEST (accent $ACCENT), shared skills vendored."
+fi
 echo "Now write data/chronology.json and the docs."
