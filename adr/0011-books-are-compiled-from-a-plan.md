@@ -3,6 +3,10 @@
 - Status: accepted
 - Date: 2026-12-26
 - Tickets: core#157, core#155 (section "Book"), cronologia/cronologia.github.io#14
+- Amended 2026-12-27: the books moved to a private repository (`cronologia/books`),
+  by the owner's decision. The plans, the prose, the design kit and the compiler in
+  use are there; it reads the public checkouts. `template/scripts/book.js` stays
+  until the next shared update removes it, and gets no further changes.
 
 ## Context
 
